@@ -2,6 +2,8 @@
 
 Lightweight cross-platform native desktop pet built with **Tauri v2**, **TypeScript**, and **Vite**, powered by **BYOK (Bring Your Own Key)** Google Gemini & optional ElevenLabs TTS.
 
+![DesktopPet AI Preview](docs/assets/preview.png)
+
 ## Features
 - **Local Desktop Pet (`0` API tokens for movement):** Transparent, frameless, always-on-top chibi cat SVG mascot with local state machine (`idle`, `walk`, `sit`, `sleep`, `happy`, `dragged`, `talking`, `surprised`, `reminder`), petting/click response, drag-and-drop gravity, and System Tray + right-click controls.
 - **Custom PNGTuber Characters & `.zip` Packs:** Upload transparent `PNG`/`GIF`/`WebP` sprites (only `idle` required; optional slots fall back to CSS animations + status badges), plus secure `.zip` import/export with magic-byte validation and path-traversal protection.
