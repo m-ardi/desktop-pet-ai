@@ -24,6 +24,7 @@ src-tauri/gen/schemas/
 .DS_Store
 Thumbs.db
 
-# Editor / IDE
+# Editor / IDE / Local tools
 .vscode/
 .idea/
+.taste-skill/

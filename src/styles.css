@@ -145,19 +145,24 @@ body.pet-window-body #app {
   display: block;
   transform-box: fill-box;
   transform-origin: 50% 10%;
-  animation: mouth-talk 0.24s ease-in-out infinite;
+  animation: mouth-talk 0.38s ease-in-out infinite;
 }
 
-.cat-ear-left {
+.pet-stage .cat-ear-left {
   transform-box: fill-box;
   transform-origin: 70% 85%;
-  animation: ear-twitch-l 6.2s ease-in-out infinite;
+  animation: ear-twitch-l 7.5s ease-in-out infinite;
 }
 
-.cat-ear-right {
+.pet-stage .cat-ear-right {
   transform-box: fill-box;
   transform-origin: 30% 85%;
-  animation: ear-twitch-r 7.4s ease-in-out infinite;
+  animation: ear-twitch-r 8.8s ease-in-out infinite;
+}
+
+.pet-stage[data-state="sleep"] .cat-ear-left,
+.pet-stage[data-state="sleep"] .cat-ear-right {
+  animation: none;
 }
 
 .cat-bell {
@@ -165,64 +170,67 @@ body.pet-window-body #app {
   transform-origin: 50% 15%;
 }
 
-.pet-stage[data-state="walk"] .cat-bell,
+.pet-stage[data-state="walk"] .cat-bell {
+  animation: bell-ring 0.58s ease-in-out infinite;
+}
+
 .pet-stage[data-state="reminder"] .cat-bell {
-  animation: bell-ring 0.36s ease-in-out infinite;
+  animation: bell-ring 0.72s ease-in-out infinite;
 }
 
 @keyframes mouth-talk {
   0%,
   100% {
-    transform: scaleY(0.45);
+    transform: scaleY(0.35);
   }
   50% {
-    transform: scaleY(1.1);
+    transform: scaleY(1);
   }
 }
 
 @keyframes ear-twitch-l {
+  0%,
+  92%,
+  100% {
+    transform: rotate(0deg);
+  }
+  95% {
+    transform: rotate(-6deg);
+  }
+  98% {
+    transform: rotate(1deg);
+  }
+}
+
+@keyframes ear-twitch-r {
   0%,
   90%,
   100% {
     transform: rotate(0deg);
   }
   93% {
-    transform: rotate(-8deg);
+    transform: rotate(6deg);
   }
-  96% {
-    transform: rotate(2deg);
-  }
-}
-
-@keyframes ear-twitch-r {
-  0%,
-  88%,
-  100% {
-    transform: rotate(0deg);
-  }
-  91% {
-    transform: rotate(8deg);
-  }
-  95% {
-    transform: rotate(-2deg);
+  97% {
+    transform: rotate(-1deg);
   }
 }
 
 @keyframes bell-ring {
   0%,
   100% {
-    transform: rotate(-10deg);
+    transform: rotate(-7deg);
   }
   50% {
-    transform: rotate(10deg);
+    transform: rotate(7deg);
   }
 }
 
-/* Kedip mata berkala saat idle / walk / sit / talking / thinking / reminder */
-.eye-pupil {
+/* Kedip mata berkala khusus di .pet-stage (thumbnail tetap statis) */
+.pet-stage .eye-pupil {
   transform-box: fill-box;
   transform-origin: center;
-  animation: cat-blink 4.6s infinite;
+  animation: cat-blink 5.2s infinite;
 }
 
 @keyframes cat-blink {
@@ -261,52 +269,52 @@ body.pet-window-body #app {
 
 /* 1. IDLE */
 .pet-stage[data-state="idle"] .cat-rig {
-  animation: idle-breathe 2.6s ease-in-out infinite;
+  animation: idle-breathe 3.4s ease-in-out infinite;
 }
 .pet-stage[data-state="idle"] .cat-tail-wrap {
-  animation: tail-sway 2.8s ease-in-out infinite;
+  animation: tail-sway 3.8s ease-in-out infinite;
 }
 .pet-stage[data-state="idle"] .pet-custom-img {
-  animation: custom-idle 2.8s ease-in-out infinite;
+  animation: custom-idle 3.4s ease-in-out infinite;
 }
 
 /* 2. WALK */
 .pet-stage[data-state="walk"] .cat-rig {
-  animation: walk-bob 0.42s ease-in-out infinite;
+  animation: walk-bob 0.58s ease-in-out infinite;
 }
 .pet-stage[data-state="walk"] .cat-leg-front-a {
-  animation: leg-step-a 0.42s ease-in-out infinite;
+  animation: leg-step-a 0.58s ease-in-out infinite;
 }
 .pet-stage[data-state="walk"] .cat-leg-front-b {
-  animation: leg-step-b 0.42s ease-in-out infinite;
+  animation: leg-step-b 0.58s ease-in-out infinite;
 }
 .pet-stage[data-state="walk"] .cat-tail-wrap {
-  animation: tail-sway 0.7s ease-in-out infinite;
+  animation: tail-sway 1.15s ease-in-out infinite;
 }
 .pet-stage[data-state="walk"] .pet-custom-img {
-  animation: custom-walk 0.44s ease-in-out infinite;
+  animation: custom-walk 0.58s ease-in-out infinite;
 }
 
 /* 3. SIT */
 .pet-stage[data-state="sit"] .cat-rig {
   transform: translateY(5px) scaleY(0.95);
-  animation: sit-breathe 3.2s ease-in-out infinite;
+  animation: sit-breathe 3.8s ease-in-out infinite;
 }
 .pet-stage[data-state="sit"] .cat-leg-front-a,
 .pet-stage[data-state="sit"] .cat-leg-front-b {
   transform: translateY(-2px) scaleY(0.85);
 }
 .pet-stage[data-state="sit"] .cat-tail-wrap {
-  animation: tail-sway 4s ease-in-out infinite;
+  animation: tail-sway 4.6s ease-in-out infinite;
 }
 .pet-stage[data-state="sit"] .pet-custom-img {
-  animation: custom-sit 3.2s ease-in-out infinite;
+  animation: custom-sit 3.8s ease-in-out infinite;
 }
 
 /* 4. SLEEP */
 .pet-stage[data-state="sleep"] .cat-rig {
   transform: translateY(9px) scaleY(0.91);
-  animation: sleep-breathe 3.6s ease-in-out infinite;
+  animation: sleep-breathe 4.2s ease-in-out infinite;
 }
 .pet-stage[data-state="sleep"] .cat-head-group {
   transform: translateY(4px) rotate(-4deg);
@@ -316,27 +324,28 @@ body.pet-window-body #app {
   transform-origin: center;
 }
 .pet-stage[data-state="sleep"] .pet-custom-img {
-  animation: custom-sleep 3.4s ease-in-out infinite;
+  animation: custom-sleep 4.2s ease-in-out infinite;
   filter: brightness(0.93) drop-shadow(0 2px 3px rgba(20, 20, 32, 0.2));
 }
 
 /* 5. HAPPY */
 .pet-stage[data-state="happy"] .cat-rig {
-  animation: happy-bounce 0.48s ease-in-out infinite;
+  animation: happy-bounce 0.95s ease-in-out infinite;
 }
 .pet-stage[data-state="happy"] .cat-tail-wrap {
-  animation: tail-sway 0.36s ease-in-out infinite;
+  animation: tail-sway 0.78s ease-in-out infinite;
 }
 .pet-stage[data-state="happy"] .cat-blush {
   opacity: 0.92;
 }
 .pet-stage[data-state="happy"] .pet-custom-img {
-  animation: custom-happy 0.48s ease-in-out infinite;
+  animation: custom-happy 0.95s ease-in-out infinite;
 }
 
 /* 6. DRAGGED */
 .pet-stage[data-state="dragged"] .cat-rig {
-  animation: dragged-dangle 0.55s ease-in-out infinite alternate;
+  transform-origin: 78px 64px;
+  animation: dragged-dangle 1.15s ease-in-out infinite alternate;
 }
 .pet-stage[data-state="dragged"] .cat-shadow {
   opacity: 0.12;
@@ -344,37 +353,42 @@ body.pet-window-body #app {
   transform-origin: center;
 }
 .pet-stage[data-state="dragged"] .cat-leg-front-a {
-  transform: rotate(10deg);
+  transform: rotate(9deg);
 }
 .pet-stage[data-state="dragged"] .cat-leg-front-b {
-  transform: rotate(-10deg);
+  transform: rotate(-9deg);
 }
 .pet-stage[data-state="dragged"] .pet-custom-img {
-  animation: custom-dragged 0.52s ease-in-out infinite alternate;
+  animation: custom-dragged 1.15s ease-in-out infinite alternate;
 }
 
-/* 7. TALKING (pratinjau / slice AI) */
-.pet-stage[data-state="talking"] .cat-rig,
+/* 7. TALKING (anggukan kepala tenang + mulut bergerak alami) */
+.pet-stage[data-state="talking"] .cat-head-group {
+  animation: talk-nod 1.4s ease-in-out infinite;
+}
+.pet-stage[data-state="talking"] .cat-tail-wrap {
+  animation: tail-sway 2.6s ease-in-out infinite;
+}
 .pet-stage[data-state="talking"] .pet-custom-img {
-  animation: custom-talk 0.26s ease-in-out infinite;
+  animation: custom-talk 0.65s ease-in-out infinite;
 }
 
-/* 8. THINKING (pratinjau / slice AI) */
+/* 8. THINKING (miring kepala pelan) */
 .pet-stage[data-state="thinking"] .cat-head-group,
 .pet-stage[data-state="thinking"] .pet-custom-img {
-  animation: custom-think 1.8s ease-in-out infinite;
+  animation: custom-think 2.8s ease-in-out infinite;
 }
 
-/* 9. SURPRISED (pratinjau / slice AI) */
+/* 9. SURPRISED (lonjakan kaget 1x lalu diam waspada, tidak bergetar terus) */
 .pet-stage[data-state="surprised"] .cat-rig,
 .pet-stage[data-state="surprised"] .pet-custom-img {
-  animation: custom-surprised 0.45s ease-out infinite alternate;
+  animation: custom-surprised 0.55s cubic-bezier(0.22, 1, 0.36, 1) 1 forwards;
 }
 
-/* 10. REMINDER (pratinjau / slice alarm) */
+/* 10. REMINDER (ayunan lembut + lonceng berbunyi) */
 .pet-stage[data-state="reminder"] .cat-rig,
 .pet-stage[data-state="reminder"] .pet-custom-img {
-  animation: custom-reminder 0.5s ease-in-out infinite;
+  animation: custom-reminder 1.25s ease-in-out infinite;
 }
 
 /* Lompatan kecil sesekali & efek mendarat */
@@ -568,54 +582,66 @@ body.pet-window-body #app {
 @keyframes tail-sway {
   0%,
   100% {
-    transform: rotate(-7deg);
+    transform: rotate(-5deg);
   }
   50% {
-    transform: rotate(11deg);
+    transform: rotate(8deg);
   }
 }
 
 @keyframes happy-bounce {
   0%,
+  20%,
   100% {
     transform: translateY(0) scale(1, 1);
   }
-  45% {
-    transform: translateY(-8px) scale(0.97, 1.04);
+  48% {
+    transform: translateY(-6px) scale(0.985, 1.025);
   }
-  80% {
-    transform: translateY(1px) scale(1.03, 0.96);
+  72% {
+    transform: translateY(0.8px) scale(1.015, 0.985);
   }
 }
 
 @keyframes custom-happy {
   0%,
+  20%,
   100% {
     transform: translateY(0) scale(1, 1);
   }
-  45% {
-    transform: translateY(-9px) scale(0.97, 1.05);
+  48% {
+    transform: translateY(-6px) scale(0.985, 1.025);
   }
-  80% {
-    transform: translateY(1px) scale(1.03, 0.96);
+  72% {
+    transform: translateY(0.8px) scale(1.015, 0.985);
   }
 }
 
 @keyframes dragged-dangle {
   0% {
-    transform: rotate(-5deg) translateY(0);
+    transform: rotate(-3.5deg) translateY(0);
   }
   100% {
-    transform: rotate(5deg) translateY(2px);
+    transform: rotate(3.5deg) translateY(1.5px);
   }
 }
 
 @keyframes custom-dragged {
   0% {
-    transform: rotate(-6deg) translateY(-2px);
+    transform: rotate(-4deg) translateY(-1px);
   }
   100% {
-    transform: rotate(6deg) translateY(2px);
+    transform: rotate(4deg) translateY(1.5px);
+  }
+}
+
+@keyframes talk-nod {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0deg);
+  }
+  50% {
+    transform: translateY(1.5px) rotate(1.5deg);
   }
 }
 
@@ -625,7 +651,7 @@ body.pet-window-body #app {
     transform: translateY(0) scale(1, 1);
   }
   50% {
-    transform: translateY(-3px) scale(1.02, 1.03);
+    transform: translateY(-2px) scale(1.01, 1.015);
   }
 }
 
@@ -635,32 +661,32 @@ body.pet-window-body #app {
     transform: rotate(-3deg) translateY(0);
   }
   50% {
-    transform: rotate(3deg) translateY(-2px);
+    transform: rotate(3deg) translateY(-1.5px);
   }
 }
 
 @keyframes custom-surprised {
   0% {
-    transform: translateY(0) scale(0.98, 1.02);
+    transform: translateY(0) scale(1, 1);
+  }
+  38% {
+    transform: translateY(-9px) scale(0.98, 1.04);
+  }
+  72% {
+    transform: translateY(1px) scale(1.02, 0.98);
   }
   100% {
-    transform: translateY(-7px) scale(1.03, 1.05);
+    transform: translateY(0) scale(1, 1);
   }
 }
 
 @keyframes custom-reminder {
   0%,
   100% {
-    transform: rotate(-5deg) translateY(0);
-  }
-  25% {
-    transform: rotate(5deg) translateY(-4px);
+    transform: rotate(-2.5deg) translateY(0);
   }
   50% {
-    transform: rotate(-4deg) translateY(0);
-  }
-  75% {
-    transform: rotate(4deg) translateY(-4px);
+    transform: rotate(2.5deg) translateY(-3px);
   }
 }
 

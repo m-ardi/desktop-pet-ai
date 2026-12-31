@@ -4,7 +4,10 @@
  * telinga & ekor hidup, serta ekspresi lengkap (idle, walk, sit, sleep, happy, dragged,
  * talking, thinking, surprised, reminder).
  */
-export function renderCatMascotMarkup(): string {
+let svgIdCounter = 0;
+
+export function renderCatMascotMarkup(prefix?: string): string {
+  const p = prefix ?? `cat-${++svgIdCounter}`;
   return `
     <svg
       class="cat-svg"
@@ -14,29 +17,29 @@ export function renderCatMascotMarkup(): string {
       xmlns="http://www.w3.org/2000/svg"
     >
       <defs>
-        <linearGradient id="catFurMain" x1="20%" y1="0%" x2="80%" y2="100%">
+        <linearGradient id="${p}-FurMain" x1="20%" y1="0%" x2="80%" y2="100%">
           <stop offset="0%" stop-color="#FFF2E2" />
           <stop offset="55%" stop-color="#FFD9B8" />
           <stop offset="100%" stop-color="#F4B788" />
         </linearGradient>
-        <linearGradient id="catFurWarm" x1="0%" y1="0%" x2="0%" y2="100%">
+        <linearGradient id="${p}-FurWarm" x1="0%" y1="0%" x2="0%" y2="100%">
           <stop offset="0%" stop-color="#F8C291" />
           <stop offset="100%" stop-color="#E59866" />
         </linearGradient>
-        <linearGradient id="catBellyCream" x1="0%" y1="0%" x2="0%" y2="100%">
+        <linearGradient id="${p}-BellyCream" x1="0%" y1="0%" x2="0%" y2="100%">
           <stop offset="0%" stop-color="#FFFCF8" />
           <stop offset="100%" stop-color="#FFF0DF" />
         </linearGradient>
-        <linearGradient id="catEarPink" x1="0%" y1="0%" x2="0%" y2="100%">
+        <linearGradient id="${p}-EarPink" x1="0%" y1="0%" x2="0%" y2="100%">
           <stop offset="0%" stop-color="#FFB8C9" />
           <stop offset="100%" stop-color="#F28AA4" />
         </linearGradient>
-        <linearGradient id="catCollarRed" x1="0%" y1="0%" x2="100%" y2="0%">
+        <linearGradient id="${p}-CollarRed" x1="0%" y1="0%" x2="100%" y2="0%">
           <stop offset="0%" stop-color="#D94F45" />
           <stop offset="50%" stop-color="#EE6B5E" />
           <stop offset="100%" stop-color="#C94138" />
         </linearGradient>
-        <radialGradient id="catBellGold" cx="35%" cy="30%" r="70%">
+        <radialGradient id="${p}-BellGold" cx="35%" cy="30%" r="70%">
           <stop offset="0%" stop-color="#FFF3B0" />
           <stop offset="55%" stop-color="#F7C948" />
           <stop offset="100%" stop-color="#D4941E" />
@@ -60,7 +63,7 @@ export function renderCatMascotMarkup(): string {
           <path
             d="M 47 125 C 22 123, 15 99, 27 86 C 33 79, 43 84, 38 93 C 34 101, 38 113, 50 115"
             fill="none"
-            stroke="url(#catFurWarm)"
+            stroke="url(#${p}-FurWarm)"
             stroke-width="9.8"
             stroke-linecap="round"
           />
@@ -78,7 +81,7 @@ export function renderCatMascotMarkup(): string {
         <path
           class="cat-torso"
           d="M 46 114 C 44 93, 57 85, 78 85 C 99 85, 112 93, 110 114 C 109 131, 98 140, 78 140 C 58 140, 47 131, 46 114 Z"
-          fill="url(#catFurMain)"
+          fill="url(#${p}-FurMain)"
           stroke="#3E2A22"
           stroke-width="2.6"
         />
@@ -91,7 +94,7 @@ export function renderCatMascotMarkup(): string {
         />
 
         <!-- Perut krem fluffy -->
-        <ellipse class="cat-belly" cx="79" cy="119" rx="19" ry="16" fill="url(#catBellyCream)" />
+        <ellipse class="cat-belly" cx="79" cy="119" rx="19" ry="16" fill="url(#${p}-BellyCream)" />
 
         <!-- Kaki depan dengan tapak putih mungil -->
         <g class="cat-leg-front-a">
@@ -115,12 +118,12 @@ export function renderCatMascotMarkup(): string {
           <path
             d="M 55 93 Q 78 101 101 93"
             fill="none"
-            stroke="url(#catCollarRed)"
+            stroke="url(#${p}-CollarRed)"
             stroke-width="5.2"
             stroke-linecap="round"
           />
           <g class="cat-bell">
-            <circle cx="78" cy="101.5" r="6" fill="url(#catBellGold)" stroke="#3E2A22" stroke-width="2" />
+            <circle cx="78" cy="101.5" r="6" fill="url(#${p}-BellGold)" stroke="#3E2A22" stroke-width="2" />
             <line x1="74" y1="102.5" x2="82" y2="102.5" stroke="#8C5D0E" stroke-width="1.3" stroke-linecap="round" />
             <circle cx="78" cy="103" r="1.2" fill="#8C5D0E" />
             <circle cx="76" cy="99.3" r="1.2" fill="#FFFFFF" opacity="0.85" />
@@ -131,19 +134,19 @@ export function renderCatMascotMarkup(): string {
         <g class="cat-head-group">
           <!-- Telinga kiri -->
           <g class="cat-ear-left">
-            <path d="M 45 58 C 40 43, 42 29, 47 26 C 53 24, 64 34, 70 43 Z" fill="url(#catFurWarm)" stroke="#3E2A22" stroke-width="2.6" stroke-linejoin="round" />
-            <path d="M 48 53 C 45 43, 46 34, 49 32 C 53 31, 60 38, 64 44 Z" fill="url(#catEarPink)" />
+            <path d="M 45 58 C 40 43, 42 29, 47 26 C 53 24, 64 34, 70 43 Z" fill="url(#${p}-FurWarm)" stroke="#3E2A22" stroke-width="2.6" stroke-linejoin="round" />
+            <path d="M 48 53 C 45 43, 46 34, 49 32 C 53 31, 60 38, 64 44 Z" fill="url(#${p}-EarPink)" />
           </g>
           <!-- Telinga kanan -->
           <g class="cat-ear-right">
-            <path d="M 111 58 C 116 43, 114 29, 109 26 C 103 24, 92 34, 86 43 Z" fill="url(#catFurWarm)" stroke="#3E2A22" stroke-width="2.6" stroke-linejoin="round" />
-            <path d="M 108 53 C 111 43, 110 34, 107 32 C 103 31, 96 38, 92 44 Z" fill="url(#catEarPink)" />
+            <path d="M 111 58 C 116 43, 114 29, 109 26 C 103 24, 92 34, 86 43 Z" fill="url(#${p}-FurWarm)" stroke="#3E2A22" stroke-width="2.6" stroke-linejoin="round" />
+            <path d="M 108 53 C 111 43, 110 34, 107 32 C 103 31, 96 38, 92 44 Z" fill="url(#${p}-EarPink)" />
           </g>
 
           <!-- Bentuk kepala chibi (pipi tembem fluffy) -->
           <path
             d="M 41 68 C 41 48, 56 37, 78 37 C 100 37, 115 48, 115 68 C 116 83, 101 94, 78 94 C 55 94, 40 83, 41 68 Z"
-            fill="url(#catFurMain)"
+            fill="url(#${p}-FurMain)"
             stroke="#3E2A22"
             stroke-width="2.6"
           />

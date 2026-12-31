@@ -1,9 +1,11 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { open, save } from "@tauri-apps/plugin-dialog";
+import { getCopy, getSavedLang, setSavedLang, type UiLang } from "./i18n";
 import { PetStageRenderer } from "./pet-renderer";
 import { renderCatMascotMarkup } from "./pet-svg";
 import { TtsAudioPlayer } from "./tts-player";
+import "./fonts/font.css";
 import "./styles.css";
 import "./settings.css";
 import {
@@ -39,6 +41,7 @@ const IMAGE_FILTERS = [
 const ZIP_FILTERS = [{ name: "Paket Pet (.zip)", extensions: ["zip"] }];
 
 interface SettingsViewState {
+  lang: UiLang;
   activeTab: ActiveTab;
   pets: PetSummary[];
   selectedId: string;
@@ -62,6 +65,7 @@ interface SettingsViewState {
 }
 
 const state: SettingsViewState = {
+  lang: getSavedLang(),
   activeTab: "gallery",
   pets: [],
   selectedId: "builtin-cat",
@@ -167,33 +171,16 @@ function renderAll(): void {
   renderRecordsTab();
 }
 
-const TAB_META: Record<ActiveTab, { title: string; subtitle: string }> = {
-  gallery: {
-    title: "Galeri Karakter",
-    subtitle: "Pilih maskot bawaan, unggah aset PNG/GIF/WebP, atau import & export paket .zip.",
-  },
-  ai: {
-    title: "Kunci API & Otak AI",
-    subtitle: "Simpan API key aman di Keychain OS dan atur model, kepribadian, serta batas pemakaian Gemini.",
-  },
-  tts: {
-    title: "Suara & TTS",
-    subtitle: "Atur suara ElevenLabs opsional, cache MP3 lokal, dan fallback otomatis ke Web Speech API.",
-  },
-  proactive: {
-    title: "Proaktif & Alarm",
-    subtitle: "Jadwalkan pengingat fokus, alarm harian, dan atur izin snapshot layar/kamera (default mati).",
-  },
-  records: {
-    title: "Catatan & Pengingat",
-    subtitle: "Lihat catatan dan timer/alarm yang dibuat lewat obrolan atau suara langsung dengan pet.",
-  },
-};
-
 function renderTabs(): void {
+  const c = getCopy(state.lang);
   const tabBtns = document.querySelectorAll<HTMLElement>("[data-tab]");
   tabBtns.forEach((btn) => {
     btn.classList.toggle("is-active", btn.dataset.tab === state.activeTab);
+  });
+
+  const langBtns = document.querySelectorAll<HTMLElement>("[data-lang]");
+  langBtns.forEach((btn) => {
+    btn.classList.toggle("is-active", btn.dataset.lang === state.lang);
   });
 
   const galleryPanel = document.getElementById("tab-gallery");
@@ -214,7 +201,7 @@ function renderTabs(): void {
 
   const pageTitle = document.getElementById("page-title");
   const pageSubtitle = document.getElementById("page-subtitle");
-  const meta = TAB_META[state.activeTab];
+  const meta = c.tabs[state.activeTab];
   if (pageTitle) pageTitle.textContent = meta.title;
   if (pageSubtitle) pageSubtitle.textContent = meta.subtitle;
 
@@ -226,6 +213,7 @@ function renderTabs(): void {
 }
 
 function renderCreatePanel(): void {
+  const c = getCopy(state.lang);
   const panel = document.getElementById("create-panel");
   const fileLabel = document.getElementById("create-idle-label");
   if (!panel || !fileLabel) return;
@@ -233,10 +221,11 @@ function renderCreatePanel(): void {
   panel.hidden = !state.showCreatePanel;
   fileLabel.textContent = state.pendingCreateIdlePath
     ? fileBasename(state.pendingCreateIdlePath)
-    : "Belum ada gambar dipilih";
+    : c.gallery.noFilePicked;
 }
 
 function renderGallery(): void {
+  const c = getCopy(state.lang);
   const listEl = document.getElementById("gallery-list");
   if (!listEl) return;
 
@@ -250,22 +239,22 @@ function renderGallery(): void {
           : `<span class="muted-note">?</span>`;
 
       const activeBadge = pet.isActive
-        ? `<span class="badge badge-active">Sedang Dipakai</span>`
+        ? `<span class="badge badge-active">${escapeHtml(c.gallery.activeDot)}</span>`
         : "";
       const builtinBadge = pet.isBuiltin
-        ? `<span class="badge badge-builtin">Bawaan</span>`
+        ? `<span class="badge badge-builtin">${escapeHtml(c.gallery.builtinDot)}</span>`
         : "";
 
       const confirmDeleting = state.confirmDeleteId === pet.id;
       const customActions = pet.isBuiltin
         ? ""
         : `
-          <button type="button" class="btn btn-sm" data-action="export" data-id="${escapeHtml(pet.id)}">Export .zip</button>
+          <button type="button" class="btn btn-sm" data-action="export" data-id="${escapeHtml(pet.id)}">${escapeHtml(c.gallery.exportZip)}</button>
           ${
             confirmDeleting
-              ? `<button type="button" class="btn btn-sm btn-danger" data-action="confirm-delete" data-id="${escapeHtml(pet.id)}">Yakin Hapus?</button>
-                 <button type="button" class="btn btn-sm" data-action="cancel-delete">Batal</button>`
-              : `<button type="button" class="btn btn-sm btn-danger" data-action="ask-delete" data-id="${escapeHtml(pet.id)}">Hapus</button>`
+              ? `<button type="button" class="btn btn-sm btn-danger" data-action="confirm-delete" data-id="${escapeHtml(pet.id)}">${escapeHtml(c.gallery.confirmDelete)}</button>
+                 <button type="button" class="btn btn-sm" data-action="cancel-delete">${escapeHtml(c.cancel)}</button>`
+              : `<button type="button" class="btn btn-sm btn-danger" data-action="ask-delete" data-id="${escapeHtml(pet.id)}">${escapeHtml(c.delete)}</button>`
           }
         `;
 
@@ -279,7 +268,7 @@ function renderGallery(): void {
               ${builtinBadge}
             </div>
             <div class="pet-card-meta">
-              Pembuat: ${escapeHtml(pet.author)} • ${pet.slotCount}/9 slot
+              ${escapeHtml(c.gallery.authorPrefix)}: ${escapeHtml(pet.author)} • ${pet.slotCount}/9 ${escapeHtml(c.gallery.slotsSuffix)}
             </div>
             <div class="pet-card-actions">
               <button
@@ -289,10 +278,10 @@ function renderGallery(): void {
                 data-id="${escapeHtml(pet.id)}"
                 ${pet.isActive ? "disabled" : ""}
               >
-                ${pet.isActive ? "Aktif" : "Pakai Pet Ini"}
+                ${pet.isActive ? escapeHtml(c.gallery.activeBtn) : escapeHtml(c.gallery.usePet)}
               </button>
               <button type="button" class="btn btn-sm" data-action="inspect" data-id="${escapeHtml(pet.id)}">
-                ${pet.isBuiltin ? "Pratinjau" : "Edit Slot"}
+                ${pet.isBuiltin ? escapeHtml(c.gallery.previewBtn) : escapeHtml(c.gallery.editSlotBtn)}
               </button>
               ${customActions}
             </div>
@@ -304,6 +293,7 @@ function renderGallery(): void {
 }
 
 function renderDetailPanel(): void {
+  const c = getCopy(state.lang);
   const detail = state.selectedDetail;
   const titleEl = document.getElementById("detail-title");
   const subtitleEl = document.getElementById("detail-subtitle");
@@ -330,8 +320,8 @@ function renderDetailPanel(): void {
 
   titleEl.textContent = detail.name;
   subtitleEl.textContent = detail.isBuiltin
-    ? "Preset SVG bawaan (tidak perlu upload aset)."
-    : `Custom PNGTuber • Pembuat: ${detail.author}`;
+    ? c.gallery.builtinSubtitle
+    : `${c.gallery.customSubtitlePrefix}: ${detail.author}`;
 
   const payload: ActivePetPayload = {
     id: detail.id,
@@ -348,26 +338,26 @@ function renderDetailPanel(): void {
   previewRenderer.setState(state.previewState, state.previewFacing);
 
   facingBtn.textContent =
-    state.previewFacing === "right" ? "Arah: Kanan →" : "Arah: ← Kiri";
+    state.previewFacing === "right" ? c.gallery.facingRight : c.gallery.facingLeft;
 
   if (detail.isBuiltin) {
-    previewNoteEl.textContent = "Menampilkan animasi SVG kucing bawaan.";
+    previewNoteEl.textContent = c.gallery.previewBuiltinNote;
   } else if (previewRenderer.getIsUsingFallback()) {
-    previewNoteEl.textContent =
-      "Slot kosong — memakai gambar idle + animasi CSS + badge ikon fallback.";
+    previewNoteEl.textContent = c.gallery.previewFallbackNote;
   } else {
-    previewNoteEl.textContent = "Menampilkan aset gambar khusus slot ini.";
+    previewNoteEl.textContent = c.gallery.previewCustomNote;
   }
 
   pillsEl.innerHTML = PET_SLOT_LIST.map((slot) => {
     const active = slot.visualState === state.previewState ? "is-active" : "";
+    const label = c.slotLabels[slot.visualState] ?? slot.badgeLabel;
     return `
       <button
         type="button"
         class="pill-btn ${active}"
         data-preview-state="${slot.visualState}"
       >
-        ${escapeHtml(slot.badgeLabel)}
+        ${escapeHtml(label)}
       </button>
     `;
   }).join("");
@@ -375,10 +365,12 @@ function renderDetailPanel(): void {
   if (detail.isBuiltin) {
     metaForm.hidden = true;
     slotsSection.innerHTML = `
-      <p class="muted-note">
-        Untuk mengunggah gambar PNG/GIF/WebP atau paket .zip sendiri, klik
-        <strong>+ Buat Pet Baru</strong> atau <strong>Import Paket .zip</strong> di atas.
-      </p>
+      <details class="info-disclosure">
+        <summary>${escapeHtml(c.gallery.builtinHelpSummary)}</summary>
+        <div class="info-disclosure-body">
+          <p class="muted-note">${escapeHtml(c.gallery.builtinHelpBody)}</p>
+        </div>
+      </details>
     `;
     return;
   }
@@ -394,29 +386,29 @@ function renderDetailPanel(): void {
       ${PET_SLOT_LIST.map((slot) => {
         const src = detail.slots[slot.key];
         const badge = slot.required
-          ? `<span class="badge badge-required">Wajib</span>`
-          : `<span class="badge badge-optional">Opsional</span>`;
+          ? `<span class="badge badge-required">${escapeHtml(c.gallery.requiredDot)}</span>`
+          : `<span class="badge badge-optional">${escapeHtml(c.gallery.optionalDot)}</span>`;
 
         const previewMarkup = src
           ? `<img src="${src}" alt="${escapeHtml(slot.label)}" />`
-          : `<span class="slot-empty-text">Kosong — fallback <strong>idle</strong> + animasi CSS (${escapeHtml(slot.badgeIcon)})</span>`;
+          : `<span class="slot-empty-text">${escapeHtml(c.gallery.slotEmptyFallback)} (${escapeHtml(slot.badgeIcon)})</span>`;
 
         const clearBtn =
           !slot.required && src
-            ? `<button type="button" class="btn btn-sm btn-danger" data-slot-clear="${slot.key}">Kosongkan</button>`
+            ? `<button type="button" class="btn btn-sm btn-danger" data-slot-clear="${slot.key}">${escapeHtml(c.gallery.clearSlot)}</button>`
             : "";
 
         return `
           <div class="slot-card">
             <div class="slot-top">
-              <span class="slot-name">${escapeHtml(slot.label)}</span>
+              <span class="slot-name">${escapeHtml(c.slotLabels[slot.visualState] ?? slot.label)}</span>
               ${badge}
             </div>
             <div class="slot-preview">${previewMarkup}</div>
             <div class="muted-note">${escapeHtml(slot.hint)}</div>
             <div class="slot-actions">
               <button type="button" class="btn btn-sm" data-slot-upload="${slot.key}">
-                ${src ? "Ganti Gambar" : "Upload PNG/GIF/WebP"}
+                ${src ? escapeHtml(c.gallery.replaceImg) : escapeHtml(c.gallery.uploadImg)}
               </button>
               ${clearBtn}
             </div>
@@ -587,6 +579,7 @@ async function handleClearSlot(slot: PetSlotName): Promise<void> {
 }
 
 function renderAiTab(): void {
+  const c = getCopy(state.lang);
   const payload = state.aiPayload;
   if (!payload) return;
 
@@ -599,30 +592,38 @@ function renderAiTab(): void {
 
   if (geminiBadge) {
     geminiBadge.className = `badge ${payload.keyStatuses.hasGeminiKey ? "badge-active" : "badge-optional"}`;
-    geminiBadge.textContent = payload.keyStatuses.hasGeminiKey ? "Tersimpan di Keychain" : "Belum Diisi";
+    geminiBadge.textContent = payload.keyStatuses.hasGeminiKey ? c.ai.savedKeychain : c.ai.notSet;
   }
   if (elevenBadge) {
     elevenBadge.className = `badge ${payload.keyStatuses.hasElevenlabsKey ? "badge-active" : "badge-optional"}`;
-    elevenBadge.textContent = payload.keyStatuses.hasElevenlabsKey ? "Tersimpan di Keychain" : "Opsional / Kosong";
+    elevenBadge.textContent = payload.keyStatuses.hasElevenlabsKey ? c.ai.savedKeychain : c.ai.optionalEmpty;
   }
 
   if (geminiInput) {
     geminiInput.type = state.geminiVisible ? "text" : "password";
     geminiInput.placeholder = payload.keyStatuses.hasGeminiKey
-      ? "Key tersimpan aman (ketik baru atau klik Tampilkan)"
-      : "Tempel Gemini API key dari Google AI Studio";
+      ? state.lang === "en"
+        ? "Saved securely (type new key or click Show)"
+        : "Key tersimpan aman (ketik baru atau klik Tampilkan)"
+      : state.lang === "en"
+        ? "Paste Gemini API key from Google AI Studio"
+        : "Tempel Gemini API key dari Google AI Studio";
   }
   if (elevenInput) {
     elevenInput.type = state.elevenVisible ? "text" : "password";
     elevenInput.placeholder = payload.keyStatuses.hasElevenlabsKey
-      ? "Key tersimpan aman (dipakai penuh di Slice 4)"
-      : "Opsional — isi nanti untuk suara ElevenLabs";
+      ? state.lang === "en"
+        ? "Saved securely in OS Keychain"
+        : "Key tersimpan aman di Keychain OS"
+      : state.lang === "en"
+        ? "Optional — for ElevenLabs voice"
+        : "Opsional — untuk suara ElevenLabs";
   }
   if (geminiToggle) {
-    geminiToggle.textContent = state.geminiVisible ? "Sembunyikan" : "Tampilkan";
+    geminiToggle.textContent = state.geminiVisible ? c.ai.hide : c.ai.show;
   }
   if (elevenToggle) {
-    elevenToggle.textContent = state.elevenVisible ? "Sembunyikan" : "Tampilkan";
+    elevenToggle.textContent = state.elevenVisible ? c.ai.hide : c.ai.show;
   }
 
   const modelInput = document.getElementById("ai-model-id") as HTMLInputElement | null;
@@ -644,7 +645,7 @@ function renderAiTab(): void {
     rateInput.value = String(payload.settings.rateLimitPerHour);
   }
   if (quotaNote) {
-    quotaNote.textContent = `Sisa kuota pesan jam ini: ${payload.remainingQuota}/${payload.settings.rateLimitPerHour}.`;
+    quotaNote.textContent = c.ai.quotaRemaining(payload.remainingQuota, payload.settings.rateLimitPerHour);
   }
 
   const modelSelect = document.getElementById("gemini-models-select") as HTMLSelectElement | null;
@@ -654,8 +655,12 @@ function renderAiTab(): void {
       modelSelectWrap.hidden = true;
     } else {
       modelSelectWrap.hidden = false;
+      const selectHint =
+        state.lang === "en"
+          ? `-- Pick from ${state.geminiModels.length} active models --`
+          : `-- Pilih dari ${state.geminiModels.length} model aktif --`;
       modelSelect.innerHTML = [
-        `<option value="">-- Pilih dari ${state.geminiModels.length} model aktif --</option>`,
+        `<option value="">${selectHint}</option>`,
         ...state.geminiModels.map((m) => {
           const label = m.displayName ? `${m.id} — ${m.displayName}` : m.id;
           const selected = m.id === payload.settings.modelId ? "selected" : "";
@@ -667,6 +672,7 @@ function renderAiTab(): void {
 }
 
 function renderTtsTab(): void {
+  const c = getCopy(state.lang);
   const payload = state.ttsPayload;
   if (!payload) return;
 
@@ -676,25 +682,32 @@ function renderTtsTab(): void {
 
   if (keyBadge) {
     keyBadge.className = `badge ${payload.hasElevenlabsKey ? "badge-active" : "badge-optional"}`;
-    keyBadge.textContent = payload.hasElevenlabsKey
-      ? "Key Tersimpan"
-      : "Fallback Web Speech";
+    keyBadge.textContent = payload.hasElevenlabsKey ? c.tts.keySaved : c.tts.fallbackBadge;
   }
 
   if (subNote) {
     if (payload.lastSubscription) {
       const s = payload.lastSubscription;
-      subNote.textContent = `Paket: ${s.tier || "aktif"} • Sisa ${s.remainingCharacters}/${s.characterLimit} karakter`;
+      subNote.textContent =
+        state.lang === "en"
+          ? `Plan: ${s.tier || "active"} • ${s.remainingCharacters}/${s.characterLimit} chars left`
+          : `Paket: ${s.tier || "aktif"} • Sisa ${s.remainingCharacters}/${s.characterLimit} karakter`;
     } else if (payload.hasElevenlabsKey) {
-      subNote.textContent = "Klik 'Test & Muat Suara + Kuota' untuk cek kredit";
+      subNote.textContent =
+        state.lang === "en"
+          ? "Click 'Test & Load Voices + Quota' to check credits"
+          : "Klik 'Test & Muat Suara + Kuota' untuk cek kredit";
     } else {
-      subNote.textContent = "Key belum diisi (memakai Web Speech API)";
+      subNote.textContent =
+        state.lang === "en"
+          ? "No key set (using Web Speech API)"
+          : "Key belum diisi (memakai Web Speech API)";
     }
   }
 
   if (cacheNote) {
     const kb = Math.round(payload.cacheStats.totalBytes / 1024);
-    cacheNote.textContent = `${payload.cacheStats.fileCount} file (${kb} KB)`;
+    cacheNote.textContent = `${payload.cacheStats.fileCount} ${state.lang === "en" ? "files" : "file"} (${kb} KB)`;
   }
 
   const enabledEl = document.getElementById("tts-enabled") as HTMLInputElement | null;
@@ -720,8 +733,12 @@ function renderTtsTab(): void {
       voicesWrap.hidden = true;
     } else {
       voicesWrap.hidden = false;
+      const hint =
+        state.lang === "en"
+          ? `-- Pick from ${state.elevenVoices.length} ElevenLabs voices --`
+          : `-- Pilih dari ${state.elevenVoices.length} suara ElevenLabs --`;
       voicesSelect.innerHTML = [
-        `<option value="">-- Pilih dari ${state.elevenVoices.length} suara ElevenLabs --</option>`,
+        `<option value="">${hint}</option>`,
         ...state.elevenVoices.map((v) => {
           const cat = v.category ? ` (${v.category})` : "";
           const selected = v.voiceId === payload.settings.voiceId ? "selected" : "";
@@ -738,8 +755,12 @@ function renderTtsTab(): void {
       modelsWrap.hidden = true;
     } else {
       modelsWrap.hidden = false;
+      const hint =
+        state.lang === "en"
+          ? `-- Pick from ${state.elevenModels.length} active TTS models --`
+          : `-- Pilih dari ${state.elevenModels.length} model TTS aktif --`;
       modelsSelect.innerHTML = [
-        `<option value="">-- Pilih dari ${state.elevenModels.length} model TTS aktif --</option>`,
+        `<option value="">${hint}</option>`,
         ...state.elevenModels.map((m) => {
           const selected = m.modelId === payload.settings.modelId ? "selected" : "";
           return `<option value="${escapeHtml(m.modelId)}" ${selected}>${escapeHtml(m.modelId)} — ${escapeHtml(m.name)}</option>`;
@@ -750,6 +771,7 @@ function renderTtsTab(): void {
 }
 
 function renderProactiveTab(): void {
+  const c = getCopy(state.lang);
   const payload = state.proactivePayload;
   if (!payload) return;
   const s = payload.settings;
@@ -788,20 +810,20 @@ function renderProactiveTab(): void {
 
   if (snoozeNote) {
     if (payload.isSnoozed && payload.snoozeUntilEpochMs > Date.now()) {
-      const until = new Date(payload.snoozeUntilEpochMs).toLocaleTimeString("id-ID", {
-        hour: "2-digit",
-        minute: "2-digit",
-      });
-      snoozeNote.textContent = `Mode Snooze aktif sampai pukul ${until}.`;
+      const until = new Date(payload.snoozeUntilEpochMs).toLocaleTimeString(
+        state.lang === "en" ? "en-US" : "id-ID",
+        { hour: "2-digit", minute: "2-digit" },
+      );
+      snoozeNote.textContent = c.proactive.snoozeUntil(until);
     } else {
-      snoozeNote.textContent = "Snooze tidak aktif.";
+      snoozeNote.textContent = c.proactive.snoozeOff;
     }
   }
 
   const alarmsList = document.getElementById("daily-alarms-list");
   if (alarmsList) {
     if (s.dailyAlarms.length === 0) {
-      alarmsList.innerHTML = `<p class="muted-note">Belum ada alarm harian terjadwal.</p>`;
+      alarmsList.innerHTML = `<p class="muted-note">${escapeHtml(c.proactive.noAlarms)}</p>`;
     } else {
       alarmsList.innerHTML = s.dailyAlarms
         .map(
@@ -809,14 +831,14 @@ function renderProactiveTab(): void {
             <div class="record-item">
               <div class="record-main">
                 <div class="record-title">${escapeHtml(a.timeHhmm)} — ${escapeHtml(a.label)}</div>
-                <div class="record-sub">${a.enabled ? "Aktif setiap hari" : "Nonaktif"}</div>
+                <div class="record-sub">${a.enabled ? escapeHtml(c.proactive.alarmActive) : escapeHtml(c.proactive.alarmOff)}</div>
               </div>
               <div class="topbar-actions">
                 <button type="button" class="btn btn-sm" data-toggle-daily-alarm="${escapeHtml(a.id)}">
-                  ${a.enabled ? "Matikan" : "Aktifkan"}
+                  ${a.enabled ? escapeHtml(c.proactive.turnOff) : escapeHtml(c.proactive.turnOn)}
                 </button>
                 <button type="button" class="btn btn-sm btn-danger" data-delete-daily-alarm="${escapeHtml(a.id)}">
-                  Hapus
+                  ${escapeHtml(c.delete)}
                 </button>
               </div>
             </div>
@@ -828,23 +850,26 @@ function renderProactiveTab(): void {
 }
 
 function renderRecordsTab(): void {
+  const c = getCopy(state.lang);
   const notesList = document.getElementById("notes-list");
   const tasksList = document.getElementById("tasks-list");
 
   if (notesList) {
     if (state.notes.length === 0) {
-      notesList.innerHTML = `<p class="muted-note">Belum ada catatan. Coba suruh pet lewat chat: "Catat besok beli kopi".</p>`;
+      notesList.innerHTML = `<p class="muted-note">${escapeHtml(c.records.noNotes)}</p>`;
     } else {
       notesList.innerHTML = state.notes
         .map((n) => {
-          const dt = new Date(n.createdAt).toLocaleString("id-ID");
+          const dt = new Date(n.createdAt).toLocaleString(
+            state.lang === "en" ? "en-US" : "id-ID",
+          );
           return `
             <div class="record-item">
               <div class="record-main">
                 <div class="record-title">${escapeHtml(n.content)}</div>
-                <div class="record-sub">Dibuat: ${escapeHtml(dt)}</div>
+                <div class="record-sub">${escapeHtml(c.records.createdPrefix)}: ${escapeHtml(dt)}</div>
               </div>
-              <button type="button" class="btn btn-sm btn-danger" data-delete-note="${escapeHtml(n.id)}">Hapus</button>
+              <button type="button" class="btn btn-sm btn-danger" data-delete-note="${escapeHtml(n.id)}">${escapeHtml(c.delete)}</button>
             </div>
           `;
         })
@@ -854,7 +879,7 @@ function renderRecordsTab(): void {
 
   if (tasksList) {
     if (state.tasks.length === 0) {
-      tasksList.innerHTML = `<p class="muted-note">Belum ada timer atau alarm aktif. Coba chat: "Setel timer 5 menit buat istirahat".</p>`;
+      tasksList.innerHTML = `<p class="muted-note">${escapeHtml(c.records.noTasks)}</p>`;
     } else {
       tasksList.innerHTML = state.tasks
         .map((t) => {
@@ -865,7 +890,7 @@ function renderRecordsTab(): void {
                 <div class="record-title">${escapeHtml(t.label)}</div>
                 <div class="record-sub">${kindLabel} • ${escapeHtml(t.displayTime)}</div>
               </div>
-              <button type="button" class="btn btn-sm btn-danger" data-cancel-task="${escapeHtml(t.id)}">Batalkan</button>
+              <button type="button" class="btn btn-sm btn-danger" data-cancel-task="${escapeHtml(t.id)}">${escapeHtml(c.records.cancelTask)}</button>
             </div>
           `;
         })
@@ -875,6 +900,7 @@ function renderRecordsTab(): void {
 }
 
 function buildShell(): void {
+  const c = getCopy(state.lang);
   const root = document.getElementById("settings-app");
   if (!root) {
     throw new Error("Elemen #settings-app tidak ditemukan.");
@@ -891,35 +917,43 @@ function buildShell(): void {
           </span>
           <div class="brand-text">
             <strong>DesktopPet AI</strong>
-            <span>Pengaturan Lokal</span>
+            <span>${escapeHtml(c.brandSub)}</span>
           </div>
         </div>
 
         <nav class="tabs-bar" aria-label="Menu pengaturan">
           <button type="button" class="tab-btn is-active" data-tab="gallery">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>
-            <span>Galeri Pet</span>
+            <span>${escapeHtml(c.nav.gallery)}</span>
           </button>
           <button type="button" class="tab-btn" data-tab="ai">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
-            <span>Kunci API &amp; AI</span>
+            <span>${escapeHtml(c.nav.ai)}</span>
           </button>
           <button type="button" class="tab-btn" data-tab="tts">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
-            <span>Suara (TTS)</span>
+            <span>${escapeHtml(c.nav.tts)}</span>
           </button>
           <button type="button" class="tab-btn" data-tab="proactive">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg>
-            <span>Proaktif &amp; Alarm</span>
+            <span>${escapeHtml(c.nav.proactive)}</span>
           </button>
           <button type="button" class="tab-btn" data-tab="records">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
-            <span>Catatan &amp; Pengingat</span>
+            <span>${escapeHtml(c.nav.records)}</span>
           </button>
         </nav>
 
+        <div class="lang-row">
+          <span>${escapeHtml(c.languageLabel)}</span>
+          <div class="lang-switch" role="group" aria-label="${escapeHtml(c.languageLabel)}">
+            <button type="button" class="lang-btn ${state.lang === "id" ? "is-active" : ""}" data-lang="id">ID</button>
+            <button type="button" class="lang-btn ${state.lang === "en" ? "is-active" : ""}" data-lang="en">EN</button>
+          </div>
+        </div>
+
         <div class="sidebar-footer">
-          <span>Pet aktif di layar</span>
+          <span>${escapeHtml(c.activePetLabel)}</span>
           <strong id="sidebar-active-pet">Kucing Mungil (Bawaan)</strong>
         </div>
       </aside>
@@ -927,49 +961,49 @@ function buildShell(): void {
       <main class="settings-main">
         <header class="page-header">
           <div>
-            <h1 id="page-title">Galeri Karakter</h1>
-            <p id="page-subtitle">Pilih maskot bawaan, unggah aset PNG/GIF/WebP, atau import &amp; export paket .zip.</p>
+            <h1 id="page-title">${escapeHtml(c.tabs.gallery.title)}</h1>
+            <p id="page-subtitle">${escapeHtml(c.tabs.gallery.subtitle)}</p>
           </div>
           <div id="gallery-topbar-actions" class="topbar-actions">
-            <button type="button" id="btn-open-create" class="btn btn-primary">+ Buat Pet Baru</button>
-            <button type="button" id="btn-import-zip" class="btn">Import Paket .zip</button>
+            <button type="button" id="btn-open-create" class="btn btn-primary">${escapeHtml(c.gallery.newPet)}</button>
+            <button type="button" id="btn-import-zip" class="btn">${escapeHtml(c.gallery.importZip)}</button>
           </div>
         </header>
 
         <div id="status-banner" class="status-banner info" hidden>
           <span id="status-text"></span>
-          <button type="button" id="btn-close-status" class="btn btn-sm">Tutup</button>
+          <button type="button" id="btn-close-status" class="btn btn-sm">${escapeHtml(c.close)}</button>
         </div>
 
       <div id="tab-gallery" class="tab-panel">
         <section id="create-panel" class="create-panel" hidden>
-          <h2>Buat Karakter PNGTuber Baru</h2>
+          <h2>${escapeHtml(c.gallery.createTitle)}</h2>
           <form id="create-pet-form">
             <div class="form-grid">
               <div class="field">
-                <label for="create-name">Nama Pet (Wajib)</label>
-                <input id="create-name" class="input" type="text" maxlength="40" placeholder="Misal: Mochi Oren" required />
+                <label for="create-name">${escapeHtml(c.gallery.petNameReq)}</label>
+                <input id="create-name" class="input" type="text" maxlength="40" placeholder="${escapeHtml(c.gallery.petNamePlaceholder)}" required />
               </div>
               <div class="field">
-                <label for="create-author">Pembuat (Opsional)</label>
-                <input id="create-author" class="input" type="text" maxlength="40" placeholder="Misal: Kamu" />
+                <label for="create-author">${escapeHtml(c.gallery.authorOpt)}</label>
+                <input id="create-author" class="input" type="text" maxlength="40" placeholder="${escapeHtml(c.gallery.authorPlaceholder)}" />
               </div>
               <div class="field">
-                <label>Gambar Idle Wajib (PNG/GIF/WebP, maks 5 MB)</label>
+                <label>${escapeHtml(c.gallery.idleImgLabel)}</label>
                 <div class="file-picker-row">
-                  <button type="button" id="btn-pick-create-idle" class="btn">Pilih Gambar Idle</button>
-                  <span id="create-idle-label" class="file-name-pill">Belum ada gambar dipilih</span>
+                  <button type="button" id="btn-pick-create-idle" class="btn">${escapeHtml(c.gallery.pickIdle)}</button>
+                  <span id="create-idle-label" class="file-name-pill">${escapeHtml(c.gallery.noFilePicked)}</span>
                 </div>
               </div>
             </div>
             <div class="create-footer">
               <label class="checkbox-label">
                 <input id="create-activate" type="checkbox" checked />
-                <span>Langsung pakai pet ini di layar</span>
+                <span>${escapeHtml(c.gallery.activateNow)}</span>
               </label>
               <div class="topbar-actions">
-                <button type="button" id="btn-cancel-create" class="btn">Batal</button>
-                <button type="submit" class="btn btn-primary">Simpan &amp; Buat</button>
+                <button type="button" id="btn-cancel-create" class="btn">${escapeHtml(c.cancel)}</button>
+                <button type="submit" class="btn btn-primary">${escapeHtml(c.gallery.saveCreate)}</button>
               </div>
             </div>
           </form>
@@ -978,8 +1012,7 @@ function buildShell(): void {
         <div class="workspace-grid">
           <section class="panel">
             <div class="panel-header">
-              <h2>Koleksi Pet</h2>
-              <span class="muted-note">Klik "Pakai Pet Ini" untuk ganti langsung</span>
+              <h2>${escapeHtml(c.gallery.collectionTitle)}</h2>
             </div>
             <div id="gallery-list" class="gallery-list"></div>
           </section>
@@ -987,7 +1020,7 @@ function buildShell(): void {
           <section class="panel">
             <div class="panel-header">
               <div>
-                <h2 id="detail-title">Pratinjau Karakter</h2>
+                <h2 id="detail-title">${escapeHtml(c.gallery.previewBtn)}</h2>
                 <p id="detail-subtitle" class="muted-note"></p>
               </div>
             </div>
@@ -996,7 +1029,7 @@ function buildShell(): void {
               <div id="preview-stage-host" class="preview-checker"></div>
               <div class="preview-controls">
                 <div class="topbar-actions">
-                  <button type="button" id="btn-toggle-facing" class="btn btn-sm">Arah: Kanan →</button>
+                  <button type="button" id="btn-toggle-facing" class="btn btn-sm">${escapeHtml(c.gallery.facingRight)}</button>
                 </div>
                 <div id="preview-pills" class="preview-pills"></div>
                 <p id="preview-fallback-note" class="muted-note"></p>
@@ -1005,14 +1038,14 @@ function buildShell(): void {
 
             <form id="meta-edit-form" class="meta-edit-row" hidden>
               <div class="field">
-                <label for="edit-pet-name">Nama Pet</label>
+                <label for="edit-pet-name">${escapeHtml(c.gallery.petNameReq)}</label>
                 <input id="edit-pet-name" class="input" type="text" maxlength="40" required />
               </div>
               <div class="field">
-                <label for="edit-pet-author">Pembuat</label>
+                <label for="edit-pet-author">${escapeHtml(c.gallery.authorOpt)}</label>
                 <input id="edit-pet-author" class="input" type="text" maxlength="40" />
               </div>
-              <button type="submit" class="btn">Simpan Info</button>
+              <button type="submit" class="btn">${escapeHtml(c.gallery.saveInfo)}</button>
             </form>
 
             <div id="slots-section"></div>
@@ -1024,85 +1057,85 @@ function buildShell(): void {
         <div class="ai-grid">
           <section class="panel">
             <div class="panel-header">
-              <h2>Brankas Kunci API (OS Keychain)</h2>
-              <span class="muted-note">Disimpan aman di sistem, bukan JSON/localStorage</span>
+              <h2>${escapeHtml(c.ai.vaultTitle)}</h2>
+              <span class="muted-note">${escapeHtml(c.ai.vaultNote)}</span>
             </div>
 
             <div class="key-card">
               <div class="key-header">
-                <strong>Google Gemini API Key (Google AI Studio)</strong>
-                <span id="gemini-key-badge" class="badge badge-optional">Belum Diisi</span>
+                <strong>${escapeHtml(c.ai.geminiKeyTitle)}</strong>
+                <span id="gemini-key-badge" class="badge badge-optional">${escapeHtml(c.ai.notSet)}</span>
               </div>
               <div class="key-input-row">
                 <input id="gemini-key-input" class="input" type="password" autocomplete="off" />
-                <button type="button" id="btn-toggle-gemini-key" class="btn btn-sm">Tampilkan</button>
+                <button type="button" id="btn-toggle-gemini-key" class="btn btn-sm">${escapeHtml(c.ai.show)}</button>
               </div>
               <div class="topbar-actions">
-                <button type="button" id="btn-save-gemini-key" class="btn btn-sm btn-primary">Simpan Key</button>
-                <button type="button" id="btn-test-gemini" class="btn btn-sm">Test &amp; Muat Model</button>
-                <button type="button" id="btn-delete-gemini-key" class="btn btn-sm btn-danger">Hapus</button>
+                <button type="button" id="btn-save-gemini-key" class="btn btn-sm btn-primary">${escapeHtml(c.ai.saveKey)}</button>
+                <button type="button" id="btn-test-gemini" class="btn btn-sm">${escapeHtml(c.ai.testLoadModels)}</button>
+                <button type="button" id="btn-delete-gemini-key" class="btn btn-sm btn-danger">${escapeHtml(c.delete)}</button>
               </div>
             </div>
 
             <div class="key-card">
               <div class="key-header">
-                <strong>ElevenLabs API Key (Opsional — Suara Slice 4)</strong>
-                <span id="eleven-key-badge" class="badge badge-optional">Opsional / Kosong</span>
+                <strong>${escapeHtml(c.ai.elevenKeyTitle)}</strong>
+                <span id="eleven-key-badge" class="badge badge-optional">${escapeHtml(c.ai.optionalEmpty)}</span>
               </div>
               <div class="key-input-row">
                 <input id="eleven-key-input" class="input" type="password" autocomplete="off" />
-                <button type="button" id="btn-toggle-eleven-key" class="btn btn-sm">Tampilkan</button>
+                <button type="button" id="btn-toggle-eleven-key" class="btn btn-sm">${escapeHtml(c.ai.show)}</button>
               </div>
               <div class="topbar-actions">
-                <button type="button" id="btn-save-eleven-key" class="btn btn-sm btn-primary">Simpan Key</button>
-                <button type="button" id="btn-delete-eleven-key" class="btn btn-sm btn-danger">Hapus</button>
+                <button type="button" id="btn-save-eleven-key" class="btn btn-sm btn-primary">${escapeHtml(c.ai.saveKey)}</button>
+                <button type="button" id="btn-delete-eleven-key" class="btn btn-sm btn-danger">${escapeHtml(c.delete)}</button>
               </div>
             </div>
           </section>
 
           <section class="panel">
             <div class="panel-header">
-              <h2>Pengaturan Otak AI Gemini</h2>
+              <h2>${escapeHtml(c.ai.brainTitle)}</h2>
               <span id="ai-quota-note" class="muted-note"></span>
             </div>
 
             <form id="ai-settings-form" class="gallery-list">
               <div class="field">
-                <label for="ai-model-id">Model ID Gemini (Editable, tanpa hardcode)</label>
+                <label for="ai-model-id">${escapeHtml(c.ai.modelIdLabel)}</label>
                 <input
                   id="ai-model-id"
                   class="input"
                   type="text"
                   maxlength="80"
-                  placeholder="Klik 'Test & Muat Model' atau ketik Model ID aktif"
+                  placeholder="${escapeHtml(c.ai.modelIdPlaceholder)}"
                 />
               </div>
 
               <div id="gemini-models-wrap" class="field" hidden>
-                <label for="gemini-models-select">Pilih dari Model Aktif API</label>
+                <label for="gemini-models-select">${escapeHtml(c.ai.pickActiveModel)}</label>
                 <select id="gemini-models-select" class="model-list-select"></select>
               </div>
 
               <div class="field">
-                <label for="ai-system-prompt">Kepribadian / System Prompt (1–2 kalimat santai)</label>
+                <label for="ai-system-prompt">${escapeHtml(c.ai.promptLabel)}</label>
                 <textarea id="ai-system-prompt" class="textarea" maxlength="600"></textarea>
               </div>
 
               <div class="inline-two-cols">
                 <div class="field">
-                  <label for="ai-history-window">Sliding Window Riwayat (2–20 giliran)</label>
+                  <label for="ai-history-window">${escapeHtml(c.ai.historyWindowLabel)}</label>
                   <input id="ai-history-window" class="input" type="number" min="2" max="20" />
                 </div>
                 <div class="field">
-                  <label for="ai-rate-limit">Batas Pesan / Jam (5–120)</label>
+                  <label for="ai-rate-limit">${escapeHtml(c.ai.rateLimitLabel)}</label>
                   <input id="ai-rate-limit" class="input" type="number" min="5" max="120" />
                 </div>
               </div>
 
               <div class="topbar-actions">
-                <button type="submit" class="btn btn-primary">Simpan Pengaturan AI</button>
-                <button type="button" id="btn-reset-prompt" class="btn">Reset Prompt Default</button>
-                <button type="button" id="btn-clear-chat-history" class="btn">Bersihkan Riwayat Chat</button>
+                <button type="submit" class="btn btn-primary">${escapeHtml(c.ai.saveAi)}</button>
+                <button type="button" id="btn-reset-prompt" class="btn">${escapeHtml(c.ai.resetPrompt)}</button>
+                <button type="button" id="btn-clear-chat-history" class="btn">${escapeHtml(c.ai.clearHistory)}</button>
               </div>
             </form>
           </section>
@@ -1113,100 +1146,98 @@ function buildShell(): void {
         <div class="ai-grid">
           <section class="panel">
             <div class="panel-header">
-              <h2>ElevenLabs TTS (Opsional)</h2>
-              <span id="tts-key-badge" class="badge badge-optional">Opsional / Kosong</span>
+              <h2>${escapeHtml(c.tts.cardTitle)}</h2>
+              <span id="tts-key-badge" class="badge badge-optional">${escapeHtml(c.tts.fallbackBadge)}</span>
             </div>
 
             <div class="key-card">
               <div class="key-header">
-                <strong>Status &amp; Kuota Karakter</strong>
-                <span id="tts-sub-note" class="muted-note">Belum dicek</span>
+                <strong>${escapeHtml(c.tts.statusQuotaTitle)}</strong>
+                <span id="tts-sub-note" class="muted-note">${escapeHtml(c.tts.notChecked)}</span>
               </div>
-              <p class="muted-note">
-                Jika key kosong, offline, Voice/Model kosong, atau kredit habis, suara otomatis memakai
-                <strong>Web Speech API</strong> bawaan sistem secara gratis.
-              </p>
-              <p class="muted-note">
-                Catatan ElevenLabs: Legacy default voices lama dihentikan per 31 Desember 2026 dan paket Free membatasi Voice Library via API.
-                Model cepat (mis. <code>eleven_flash_v2_5</code>) hemat ~0,5 kredit/karakter, sedangkan <code>eleven_multilingual_v2</code> / <code>eleven_v3</code> 1 kredit/karakter.
-              </p>
+              <p class="muted-note">${escapeHtml(c.tts.shortSummary)}</p>
+              <details class="info-disclosure">
+                <summary>${escapeHtml(c.tts.detailsSummary)}</summary>
+                <div class="info-disclosure-body">
+                  <p class="muted-note">${escapeHtml(c.tts.detailsBody1)}</p>
+                  <p class="muted-note">${escapeHtml(c.tts.detailsBody2)}</p>
+                </div>
+              </details>
               <div class="topbar-actions">
-                <button type="button" id="btn-test-elevenlabs" class="btn btn-sm btn-primary">Test &amp; Muat Suara + Kuota</button>
-                <button type="button" id="btn-go-keychain" class="btn btn-sm">Isi Key di Tab Kunci API</button>
+                <button type="button" id="btn-test-elevenlabs" class="btn btn-sm btn-primary">${escapeHtml(c.tts.testLoadVoices)}</button>
+                <button type="button" id="btn-go-keychain" class="btn btn-sm">${escapeHtml(c.tts.goKeychain)}</button>
               </div>
             </div>
 
             <div class="key-card">
               <div class="key-header">
-                <strong>Cache MP3 Lokal</strong>
-                <span id="tts-cache-note" class="muted-note">0 file</span>
+                <strong>${escapeHtml(c.tts.cacheTitle)}</strong>
+                <span id="tts-cache-note" class="muted-note">0</span>
               </div>
-              <p class="muted-note">
-                Kalimat yang sama diputar dari cache MP3 lokal tanpa memotong kredit ElevenLabs ulang.
-              </p>
+              <p class="muted-note">${escapeHtml(c.tts.cacheDesc)}</p>
               <div class="topbar-actions">
-                <button type="button" id="btn-clear-tts-cache" class="btn btn-sm btn-danger">Bersihkan Cache MP3</button>
+                <button type="button" id="btn-clear-tts-cache" class="btn btn-sm btn-danger">${escapeHtml(c.tts.clearCache)}</button>
               </div>
             </div>
           </section>
 
           <section class="panel">
             <div class="panel-header">
-              <h2>Pengaturan Suara Pet</h2>
-              <span class="muted-note">Antrean tunggal 1 request aktif</span>
+              <h2>${escapeHtml(c.tts.settingsTitle)}</h2>
+              <span class="muted-note">${escapeHtml(c.tts.singleQueueNote)}</span>
             </div>
 
             <form id="tts-settings-form" class="gallery-list">
               <label class="checkbox-label">
                 <input id="tts-enabled" type="checkbox" checked />
-                <span>Aktifkan suara pet saat membalas chat &amp; pengingat</span>
+                <span>${escapeHtml(c.tts.enableTts)}</span>
               </label>
 
               <label class="checkbox-label">
                 <input id="tts-muted" type="checkbox" />
-                <span>Bisukan sementara (Mute)</span>
+                <span>${escapeHtml(c.tts.muteTts)}</span>
               </label>
 
               <div class="field">
-                <label for="tts-voice-id">Voice ID ElevenLabs (Editable / Manual, tanpa hardcode)</label>
+                <label for="tts-voice-id">${escapeHtml(c.tts.voiceIdLabel)}</label>
                 <input
                   id="tts-voice-id"
                   class="input"
                   type="text"
                   maxlength="64"
-                  placeholder="Klik 'Test & Muat Suara + Kuota' atau tempel Voice ID"
+                  placeholder="${escapeHtml(c.tts.voiceIdPlaceholder)}"
                 />
               </div>
 
               <div id="eleven-voices-wrap" class="field" hidden>
-                <label for="eleven-voices-select">Pilih dari Daftar Suara Akun (GET /v1/voices)</label>
+                <label for="eleven-voices-select">${escapeHtml(c.tts.pickVoiceLabel)}</label>
                 <select id="eleven-voices-select" class="model-list-select"></select>
               </div>
 
               <div class="field">
-                <label for="tts-model-id">Model ID ElevenLabs (Editable, tanpa hardcode)</label>
+                <label for="tts-model-id">${escapeHtml(c.tts.modelIdLabel)}</label>
                 <input
                   id="tts-model-id"
                   class="input"
                   type="text"
                   maxlength="64"
-                  placeholder="Pilih dari daftar model atau ketik Model ID aktif (mis. eleven_flash_v2_5)"
+                  placeholder="${escapeHtml(c.tts.modelIdPlaceholder)}"
                 />
               </div>
 
               <div id="eleven-models-wrap" class="field" hidden>
-                <label for="eleven-models-select">Pilih dari Model TTS Aktif (GET /v1/models)</label>
+                <label for="eleven-models-select">${escapeHtml(c.tts.pickModelLabel)}</label>
                 <select id="eleven-models-select" class="model-list-select"></select>
               </div>
 
               <label class="checkbox-label">
                 <input id="tts-audio-tags" type="checkbox" />
-                <span>Kirim audio tags ekspresif ke ElevenLabs (mis. untuk model eleven_v3; tetap dipotong dari bubble)</span>
+                <span>${escapeHtml(c.tts.audioTagsLabel)}</span>
               </label>
 
               <div class="topbar-actions">
-                <button type="submit" class="btn btn-primary">Simpan Pengaturan Suara</button>
-                <button type="button" id="btn-test-speak" class="btn">Tes Suara Sekarang</button>
+                <button type="submit" class="btn btn-primary">${escapeHtml(c.tts.saveTts)}</button>
+                <button type="button" id="btn-test-speak" class="btn">${escapeHtml(c.tts.testSpeak)}</button>
               </div>
             </form>
           </section>
@@ -1217,100 +1248,100 @@ function buildShell(): void {
         <div class="ai-grid">
           <section class="panel">
             <div class="panel-header">
-              <h2>Persepsi Layar &amp; Kamera Proaktif</h2>
-              <span class="badge badge-optional">Default OFF</span>
+              <h2>${escapeHtml(c.proactive.perceptionTitle)}</h2>
+              <span class="badge badge-optional">${escapeHtml(c.proactive.defaultOff)}</span>
             </div>
 
             <form id="proactive-settings-form" class="gallery-list">
               <label class="checkbox-label">
                 <input id="pro-screen-enabled" type="checkbox" />
-                <span>Izinkan Lihat Layar (single JPEG kecil di memori, tidak disimpan ke disk)</span>
+                <span>${escapeHtml(c.proactive.screenToggle)}</span>
               </label>
 
               <label class="checkbox-label">
                 <input id="pro-camera-enabled" type="checkbox" />
-                <span>Izinkan Lihat Kamera (single JPEG 1 frame, bukan video streaming)</span>
+                <span>${escapeHtml(c.proactive.cameraToggle)}</span>
               </label>
 
-              <p class="muted-note">
-                Privasi: kedua izin mati secara default. Foto dihapus langsung dari memori setelah dikirim ke Gemini,
-                indikator visual kecil muncul saat pengambilan, dan pet otomatis memakai logika <code>[DIAM]</code> bila tidak ada yang perlu dikomentari.
-              </p>
+              <details class="info-disclosure">
+                <summary>${escapeHtml(c.proactive.privacySummary)}</summary>
+                <div class="info-disclosure-body">
+                  <p class="muted-note">${escapeHtml(c.proactive.privacyDetails)}</p>
+                </div>
+              </details>
 
               <div class="inline-two-cols">
                 <div class="field">
-                  <label for="pro-interval-min">Interval Cek Proaktif (menit, aman 30–60)</label>
+                  <label for="pro-interval-min">${escapeHtml(c.proactive.intervalLabel)}</label>
                   <input id="pro-interval-min" class="input" type="number" min="5" max="180" value="45" />
                 </div>
                 <div class="field">
-                  <label for="pro-cooldown-min">Cooldown Komentar (menit)</label>
+                  <label for="pro-cooldown-min">${escapeHtml(c.proactive.cooldownLabel)}</label>
                   <input id="pro-cooldown-min" class="input" type="number" min="5" max="120" value="15" />
                 </div>
               </div>
 
               <div id="pro-interval-warning" class="warn-box" hidden>
-                Peringatan: Interval di bawah 30 menit lebih sering memanggil Gemini &amp; TTS sehingga kuota/kredit bisa lebih cepat habis. Disarankan 30–60 menit.
+                ${escapeHtml(c.proactive.intervalWarning)}
               </div>
 
               <hr style="border: none; border-top: 1px solid var(--border); margin: 4px 0;" />
 
               <label class="checkbox-label">
                 <input id="focus-enabled" type="checkbox" />
-                <span>Aktifkan Pengingat Fokus / Istirahat Berulang (tanpa kamera)</span>
+                <span>${escapeHtml(c.proactive.focusToggle)}</span>
               </label>
 
               <div class="inline-two-cols">
                 <div class="field">
-                  <label for="focus-interval-min">Setiap (menit)</label>
+                  <label for="focus-interval-min">${escapeHtml(c.proactive.focusEveryLabel)}</label>
                   <input id="focus-interval-min" class="input" type="number" min="5" max="240" value="45" />
                 </div>
                 <div class="field">
-                  <label for="focus-message">Pesan Pengingat</label>
+                  <label for="focus-message">${escapeHtml(c.proactive.focusMsgLabel)}</label>
                   <input id="focus-message" class="input" type="text" maxlength="180" />
                 </div>
               </div>
 
               <div class="topbar-actions">
-                <button type="submit" class="btn btn-primary">Simpan Pengaturan Proaktif</button>
-                <button type="button" id="btn-trigger-proactive-now" class="btn">Tes Cek Proaktif Sekarang</button>
+                <button type="submit" class="btn btn-primary">${escapeHtml(c.proactive.saveProactive)}</button>
+                <button type="button" id="btn-trigger-proactive-now" class="btn">${escapeHtml(c.proactive.testNow)}</button>
               </div>
             </form>
           </section>
 
           <section class="panel">
             <div class="panel-header">
-              <h2>Alarm Jam Tertentu &amp; Snooze</h2>
+              <h2>${escapeHtml(c.proactive.alarmTitle)}</h2>
               <span id="pro-snooze-note" class="muted-note"></span>
             </div>
 
             <div class="key-card">
               <div class="key-header">
-                <strong>Kontrol Snooze Cepat</strong>
+                <strong>${escapeHtml(c.proactive.snoozeQuickTitle)}</strong>
               </div>
-              <p class="muted-note">
-                Saat Snooze aktif (atau suara di-Mute), pengecekan proaktif otomatis ditunda.
-              </p>
+              <p class="muted-note">${escapeHtml(c.proactive.snoozeQuickDesc)}</p>
               <div class="topbar-actions">
-                <button type="button" id="btn-snooze-5m" class="btn btn-sm">Snooze 5 Menit</button>
-                <button type="button" id="btn-snooze-30m" class="btn btn-sm">Snooze 30 Menit</button>
-                <button type="button" id="btn-snooze-clear" class="btn btn-sm">Batalkan Snooze</button>
+                <button type="button" id="btn-snooze-5m" class="btn btn-sm">${escapeHtml(c.proactive.snooze5m)}</button>
+                <button type="button" id="btn-snooze-30m" class="btn btn-sm">${escapeHtml(c.proactive.snooze30m)}</button>
+                <button type="button" id="btn-snooze-clear" class="btn btn-sm">${escapeHtml(c.proactive.snoozeClear)}</button>
               </div>
             </div>
 
             <div class="key-card">
               <div class="key-header">
-                <strong>Tambah Alarm Harian (HH:MM)</strong>
+                <strong>${escapeHtml(c.proactive.addAlarmTitle)}</strong>
               </div>
               <form id="add-daily-alarm-form" class="alarm-add-row">
                 <div class="field">
-                  <label for="daily-alarm-time">Jam</label>
+                  <label for="daily-alarm-time">${escapeHtml(c.proactive.timeLabel)}</label>
                   <input id="daily-alarm-time" class="input" type="time" required />
                 </div>
                 <div class="field">
-                  <label for="daily-alarm-label">Label Pengingat</label>
-                  <input id="daily-alarm-label" class="input" type="text" maxlength="60" placeholder="Misal: Istirahat mata / Minum air" required />
+                  <label for="daily-alarm-label">${escapeHtml(c.proactive.labelLabel)}</label>
+                  <input id="daily-alarm-label" class="input" type="text" maxlength="60" placeholder="${escapeHtml(c.proactive.labelPlaceholder)}" required />
                 </div>
-                <button type="submit" class="btn btn-primary">Tambah</button>
+                <button type="submit" class="btn btn-primary">${escapeHtml(c.proactive.addBtn)}</button>
               </form>
             </div>
 
@@ -1323,16 +1354,16 @@ function buildShell(): void {
         <div class="ai-grid">
           <section class="panel">
             <div class="panel-header">
-              <h2>Timer &amp; Alarm Aktif</h2>
-              <span class="muted-note">Dibuat via tool lokal pet</span>
+              <h2>${escapeHtml(c.records.tasksTitle)}</h2>
+              <span class="muted-note">${escapeHtml(c.records.tasksNote)}</span>
             </div>
             <div id="tasks-list" class="records-list"></div>
           </section>
 
           <section class="panel">
             <div class="panel-header">
-              <h2>Catatan Tersimpan</h2>
-              <span class="muted-note">Disimpan lokal oleh fungsi add_note</span>
+              <h2>${escapeHtml(c.records.notesTitle)}</h2>
+              <span class="muted-note">${escapeHtml(c.records.notesNote)}</span>
             </div>
             <div id="notes-list" class="records-list"></div>
           </section>
@@ -1532,6 +1563,20 @@ function wireEvents(): void {
     if (tab) {
       state.activeTab = tab;
       renderTabs();
+    }
+  });
+
+  document.querySelector(".lang-switch")?.addEventListener("click", (e) => {
+    const btn = (e.target as HTMLElement).closest<HTMLElement>("[data-lang]");
+    if (!btn) return;
+    const nextLang = btn.dataset.lang as UiLang | undefined;
+    if (nextLang && nextLang !== state.lang) {
+      state.lang = nextLang;
+      setSavedLang(nextLang);
+      previewRenderer = null;
+      buildShell();
+      wireEvents();
+      renderAll();
     }
   });
 
@@ -1796,7 +1841,7 @@ function wireEvents(): void {
 
   document.getElementById("btn-test-speak")?.addEventListener("click", () => {
     void settingsTtsPlayer
-      .speak("Halo! Suara DesktopPet AI siap menemani kamu kerja.", "senang")
+      .speak(getCopy(state.lang).tts.testSpeakPhrase, "senang")
       .then((res) => {
         if (!res) return;
         if (res.mode === "elevenlabs") {
@@ -1993,9 +2038,41 @@ function wireEvents(): void {
   });
 }
 
+function populateStaticPreviewFallback(): void {
+  state.pets = [
+    {
+      id: "builtin-cat",
+      name: "Kucing Mungil (Bawaan)",
+      author: "DesktopPet AI",
+      isBuiltin: true,
+      isActive: true,
+      filledSlots: ["idle", "walking", "happy", "dragged", "sleep"],
+      slotCount: 5,
+      idleDataUrl: null,
+      updatedAt: 0,
+    },
+  ];
+  state.selectedId = "builtin-cat";
+  state.selectedDetail = {
+    id: "builtin-cat",
+    name: "Kucing Mungil (Bawaan)",
+    author: "DesktopPet AI",
+    isBuiltin: true,
+    isActive: true,
+    slots: {},
+  };
+  renderAll();
+}
+
 async function bootstrapSettings(): Promise<void> {
   buildShell();
   wireEvents();
+
+  const hasTauri = typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
+  if (!hasTauri) {
+    populateStaticPreviewFallback();
+    return;
+  }
 
   try {
     await refreshData();

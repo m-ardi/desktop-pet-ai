@@ -1,5 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
+import { getCopy, getSavedLang } from "./i18n";
 import { attachPetInteractions } from "./pet-interaction";
 import { PetStateMachine } from "./pet-machine";
 import { PetStageRenderer } from "./pet-renderer";
@@ -163,6 +164,21 @@ async function bootstrap(): Promise<void> {
     throw new Error("Elemen antarmuka pet gagal diinisialisasi");
   }
 
+  const applyUiLang = () => {
+    const pw = getCopy(getSavedLang()).petWindow;
+    chatInput.placeholder = pw.inputPlaceholder;
+    chatSendBtn.textContent = pw.send;
+    micBtn.title = pw.micTitle;
+    alarmSnoozeBtn.textContent = pw.snooze5m;
+    alarmDoneBtn.textContent = pw.done;
+  };
+  applyUiLang();
+  window.addEventListener("storage", (e) => {
+    if (e.key === "desktop_pet_ui_lang") {
+      applyUiLang();
+    }
+  });
+
   const initial = await invoke<InitialPetState>("get_initial_state");
   const renderer = new PetStageRenderer(stageContainer, initial.activePet);
 
@@ -293,7 +309,7 @@ async function bootstrap(): Promise<void> {
         message: ctx.message,
       }).catch(() => {});
     }
-    void showBubble("Oke, aku ingatkan lagi 5 menit lagi ya.", {
+    void showBubble(getCopy(getSavedLang()).petWindow.snoozedMsg, {
       autoHideMs: 3_000,
     });
   });
@@ -313,8 +329,9 @@ async function bootstrap(): Promise<void> {
 
   const submitVoiceClip = async (clip: RecordedVoiceClip | null) => {
     micBtn.classList.remove("is-recording");
+    const pw = getCopy(getSavedLang()).petWindow;
     if (!clip) {
-      await showBubble("Suaranya terlalu singkat atau kosong, coba ulang ya.", {
+      await showBubble(pw.voiceTooShort, {
         isError: true,
         autoHideMs: 4_000,
       });
@@ -326,7 +343,7 @@ async function bootstrap(): Promise<void> {
     chatInput.disabled = true;
     chatSendBtn.disabled = true;
     machine.setAiStateOverride("thinking", 25_000);
-    await showBubble("Lagi dengerin & mikir...", { isError: false });
+    await showBubble(pw.listeningAndThinking, { isError: false });
 
     try {
       const reply = await invoke<ChatReplyPayload>("send_pet_voice_chat", {
@@ -335,7 +352,7 @@ async function bootstrap(): Promise<void> {
       });
       const toolLabel =
         reply.toolActions.length > 0
-          ? `Aksi lokal: ${reply.toolActions.join(", ")}`
+          ? `${pw.localActionPrefix}: ${reply.toolActions.join(", ")}`
           : undefined;
 
       machine.setAiStateOverride(reply.petState || "talking", 4_800);
@@ -380,7 +397,7 @@ async function bootstrap(): Promise<void> {
         onTick: (secs) => {
           const mm = String(Math.floor(secs / 60));
           const ss = String(secs % 60).padStart(2, "0");
-          void showBubble(`Mendengarkan (${mm}:${ss})... Klik mic lagi untuk kirim.`);
+          void showBubble(getCopy(getSavedLang()).petWindow.listeningTick(mm, ss));
         },
         onAutoFinish: (clip) => {
           void submitVoiceClip(clip);
@@ -417,14 +434,15 @@ async function bootstrap(): Promise<void> {
     chatSendBtn.disabled = true;
     chatInput.value = "";
 
+    const pw = getCopy(getSavedLang()).petWindow;
     machine.setAiStateOverride("thinking", 25_000);
-    await showBubble("Lagi mikir sebentar...", { isError: false });
+    await showBubble(pw.thinking, { isError: false });
 
     try {
       const reply = await invoke<ChatReplyPayload>("send_pet_chat", { message });
       const toolLabel =
         reply.toolActions.length > 0
-          ? `Aksi lokal: ${reply.toolActions.join(", ")}`
+          ? `${pw.localActionPrefix}: ${reply.toolActions.join(", ")}`
           : undefined;
 
       machine.setAiStateOverride(reply.petState || "talking", 4_800);
@@ -555,7 +573,7 @@ async function bootstrap(): Promise<void> {
         if (!res.silent && res.replyText) {
           machine.setAiStateOverride(res.petState || "talking", 5_500);
           await showBubble(res.replyText, {
-            toolLabel: "Cek Proaktif",
+            toolLabel: getCopy(getSavedLang()).petWindow.proactiveLabel,
             autoHideMs: 11_000,
           });
           void ttsPlayer.speak(res.replyText, res.emotionTag ?? undefined);
