@@ -1,0 +1,10 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Permissions minimal untuk jendela pet DesktopPet AI",
+  "windows": ["pet"],
+  "permissions": [
+    "core:default",
+    "core:event:default"
+  ]
+}

@@ -1,0 +1,951 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html:has(body.pet-window-body),
+body.pet-window-body,
+body.pet-window-body #app {
+  width: 100%;
+  height: 100%;
+  background: transparent;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.pet-stage {
+  position: relative;
+  width: 156px;
+  height: 156px;
+  background: transparent;
+}
+
+.pet-hitbox {
+  position: relative;
+  width: 156px;
+  height: 156px;
+  cursor: grab;
+  touch-action: none;
+}
+
+.pet-stage[data-state="dragged"] .pet-hitbox {
+  cursor: grabbing;
+}
+
+.pet-svg-host,
+.pet-custom-wrap {
+  width: 156px;
+  height: 156px;
+  pointer-events: none;
+}
+
+.pet-custom-wrap {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: 6px;
+}
+
+.pet-custom-wrap[hidden],
+.pet-svg-host[hidden],
+.pet-fallback-badge[hidden] {
+  display: none;
+}
+
+.cat-svg {
+  display: block;
+  width: 156px;
+  height: 156px;
+  transform-origin: 78px 138px;
+  transition: transform 90ms ease-out;
+  pointer-events: none;
+}
+
+.pet-custom-img {
+  display: block;
+  width: 120px;
+  height: 120px;
+  object-fit: contain;
+  object-position: center bottom;
+  transform-origin: 50% 92%;
+  transition: transform 90ms ease-out;
+  pointer-events: none;
+  filter: drop-shadow(0 3px 4px rgba(20, 20, 32, 0.22));
+}
+
+/* Flip horizontal hanya untuk gambar/SVG, tidak untuk badge & Zzz */
+.pet-stage[data-facing="left"] .cat-svg,
+.pet-stage[data-facing="left"] .pet-custom-wrap {
+  transform: scaleX(-1);
+}
+
+/* Badge ikon fallback saat slot gambar PNGTuber opsional kosong */
+.pet-fallback-badge {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  z-index: 4;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.92);
+  border: 1.5px solid rgba(74, 50, 40, 0.24);
+  box-shadow: 0 2px 6px rgba(24, 24, 38, 0.18);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  line-height: 1;
+  pointer-events: none;
+  animation: badge-pop 0.22s ease-out;
+}
+
+/* Visibilitas ekspresi mata & mulut SVG kucing */
+.eyes-open {
+  display: block;
+}
+.eyes-happy,
+.eyes-sleep,
+.eyes-dragged,
+.eyes-surprised,
+.cat-mouth-open {
+  display: none;
+}
+
+.pet-stage[data-state="happy"] .eyes-open,
+.pet-stage[data-state="sleep"] .eyes-open,
+.pet-stage[data-state="dragged"] .eyes-open,
+.pet-stage[data-state="surprised"] .eyes-open {
+  display: none;
+}
+
+.pet-stage[data-state="happy"] .eyes-happy {
+  display: block;
+}
+
+.pet-stage[data-state="sleep"] .eyes-sleep {
+  display: block;
+}
+
+.pet-stage[data-state="dragged"] .eyes-dragged {
+  display: block;
+}
+
+.pet-stage[data-state="surprised"] .eyes-surprised {
+  display: block;
+}
+
+.pet-stage[data-state="talking"] .cat-mouth-closed {
+  display: none;
+}
+.pet-stage[data-state="talking"] .cat-mouth-open {
+  display: block;
+  transform-box: fill-box;
+  transform-origin: 50% 10%;
+  animation: mouth-talk 0.24s ease-in-out infinite;
+}
+
+.cat-ear-left {
+  transform-box: fill-box;
+  transform-origin: 70% 85%;
+  animation: ear-twitch-l 6.2s ease-in-out infinite;
+}
+
+.cat-ear-right {
+  transform-box: fill-box;
+  transform-origin: 30% 85%;
+  animation: ear-twitch-r 7.4s ease-in-out infinite;
+}
+
+.cat-bell {
+  transform-box: fill-box;
+  transform-origin: 50% 15%;
+}
+
+.pet-stage[data-state="walk"] .cat-bell,
+.pet-stage[data-state="reminder"] .cat-bell {
+  animation: bell-ring 0.36s ease-in-out infinite;
+}
+
+@keyframes mouth-talk {
+  0%,
+  100% {
+    transform: scaleY(0.45);
+  }
+  50% {
+    transform: scaleY(1.1);
+  }
+}
+
+@keyframes ear-twitch-l {
+  0%,
+  90%,
+  100% {
+    transform: rotate(0deg);
+  }
+  93% {
+    transform: rotate(-8deg);
+  }
+  96% {
+    transform: rotate(2deg);
+  }
+}
+
+@keyframes ear-twitch-r {
+  0%,
+  88%,
+  100% {
+    transform: rotate(0deg);
+  }
+  91% {
+    transform: rotate(8deg);
+  }
+  95% {
+    transform: rotate(-2deg);
+  }
+}
+
+@keyframes bell-ring {
+  0%,
+  100% {
+    transform: rotate(-10deg);
+  }
+  50% {
+    transform: rotate(10deg);
+  }
+}
+
+/* Kedip mata berkala saat idle / walk / sit / talking / thinking / reminder */
+.eye-pupil {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: cat-blink 4.6s infinite;
+}
+
+@keyframes cat-blink {
+  0%,
+  92%,
+  96%,
+  100% {
+    transform: scaleY(1);
+  }
+  94%,
+  98% {
+    transform: scaleY(0.1);
+  }
+}
+
+/* Animasi SVG bawaan per state */
+.cat-rig {
+  transform-origin: 78px 138px;
+}
+
+.cat-tail-wrap {
+  transform-box: fill-box;
+  transform-origin: 95% 85%;
+}
+
+.cat-head-group {
+  transform-box: fill-box;
+  transform-origin: 50% 85%;
+}
+
+.cat-leg-front-a,
+.cat-leg-front-b {
+  transform-box: fill-box;
+  transform-origin: 50% 15%;
+}
+
+/* 1. IDLE */
+.pet-stage[data-state="idle"] .cat-rig {
+  animation: idle-breathe 2.6s ease-in-out infinite;
+}
+.pet-stage[data-state="idle"] .cat-tail-wrap {
+  animation: tail-sway 2.8s ease-in-out infinite;
+}
+.pet-stage[data-state="idle"] .pet-custom-img {
+  animation: custom-idle 2.8s ease-in-out infinite;
+}
+
+/* 2. WALK */
+.pet-stage[data-state="walk"] .cat-rig {
+  animation: walk-bob 0.42s ease-in-out infinite;
+}
+.pet-stage[data-state="walk"] .cat-leg-front-a {
+  animation: leg-step-a 0.42s ease-in-out infinite;
+}
+.pet-stage[data-state="walk"] .cat-leg-front-b {
+  animation: leg-step-b 0.42s ease-in-out infinite;
+}
+.pet-stage[data-state="walk"] .cat-tail-wrap {
+  animation: tail-sway 0.7s ease-in-out infinite;
+}
+.pet-stage[data-state="walk"] .pet-custom-img {
+  animation: custom-walk 0.44s ease-in-out infinite;
+}
+
+/* 3. SIT */
+.pet-stage[data-state="sit"] .cat-rig {
+  transform: translateY(5px) scaleY(0.95);
+  animation: sit-breathe 3.2s ease-in-out infinite;
+}
+.pet-stage[data-state="sit"] .cat-leg-front-a,
+.pet-stage[data-state="sit"] .cat-leg-front-b {
+  transform: translateY(-2px) scaleY(0.85);
+}
+.pet-stage[data-state="sit"] .cat-tail-wrap {
+  animation: tail-sway 4s ease-in-out infinite;
+}
+.pet-stage[data-state="sit"] .pet-custom-img {
+  animation: custom-sit 3.2s ease-in-out infinite;
+}
+
+/* 4. SLEEP */
+.pet-stage[data-state="sleep"] .cat-rig {
+  transform: translateY(9px) scaleY(0.91);
+  animation: sleep-breathe 3.6s ease-in-out infinite;
+}
+.pet-stage[data-state="sleep"] .cat-head-group {
+  transform: translateY(4px) rotate(-4deg);
+}
+.pet-stage[data-state="sleep"] .cat-shadow {
+  transform: scaleX(1.08);
+  transform-origin: center;
+}
+.pet-stage[data-state="sleep"] .pet-custom-img {
+  animation: custom-sleep 3.4s ease-in-out infinite;
+  filter: brightness(0.93) drop-shadow(0 2px 3px rgba(20, 20, 32, 0.2));
+}
+
+/* 5. HAPPY */
+.pet-stage[data-state="happy"] .cat-rig {
+  animation: happy-bounce 0.48s ease-in-out infinite;
+}
+.pet-stage[data-state="happy"] .cat-tail-wrap {
+  animation: tail-sway 0.36s ease-in-out infinite;
+}
+.pet-stage[data-state="happy"] .cat-blush {
+  opacity: 0.92;
+}
+.pet-stage[data-state="happy"] .pet-custom-img {
+  animation: custom-happy 0.48s ease-in-out infinite;
+}
+
+/* 6. DRAGGED */
+.pet-stage[data-state="dragged"] .cat-rig {
+  animation: dragged-dangle 0.55s ease-in-out infinite alternate;
+}
+.pet-stage[data-state="dragged"] .cat-shadow {
+  opacity: 0.12;
+  transform: scaleX(0.75);
+  transform-origin: center;
+}
+.pet-stage[data-state="dragged"] .cat-leg-front-a {
+  transform: rotate(10deg);
+}
+.pet-stage[data-state="dragged"] .cat-leg-front-b {
+  transform: rotate(-10deg);
+}
+.pet-stage[data-state="dragged"] .pet-custom-img {
+  animation: custom-dragged 0.52s ease-in-out infinite alternate;
+}
+
+/* 7. TALKING (pratinjau / slice AI) */
+.pet-stage[data-state="talking"] .cat-rig,
+.pet-stage[data-state="talking"] .pet-custom-img {
+  animation: custom-talk 0.26s ease-in-out infinite;
+}
+
+/* 8. THINKING (pratinjau / slice AI) */
+.pet-stage[data-state="thinking"] .cat-head-group,
+.pet-stage[data-state="thinking"] .pet-custom-img {
+  animation: custom-think 1.8s ease-in-out infinite;
+}
+
+/* 9. SURPRISED (pratinjau / slice AI) */
+.pet-stage[data-state="surprised"] .cat-rig,
+.pet-stage[data-state="surprised"] .pet-custom-img {
+  animation: custom-surprised 0.45s ease-out infinite alternate;
+}
+
+/* 10. REMINDER (pratinjau / slice alarm) */
+.pet-stage[data-state="reminder"] .cat-rig,
+.pet-stage[data-state="reminder"] .pet-custom-img {
+  animation: custom-reminder 0.5s ease-in-out infinite;
+}
+
+/* Lompatan kecil sesekali & efek mendarat */
+.pet-stage.is-jumping .cat-svg,
+.pet-stage.is-jumping .pet-custom-wrap {
+  animation: mini-hop 0.52s cubic-bezier(0.25, 0.8, 0.3, 1);
+}
+
+.pet-stage.is-landing .cat-rig,
+.pet-stage.is-landing .pet-custom-img {
+  animation: landing-squash 0.24s ease-out;
+}
+
+/* Zzz indikator tidur */
+.pet-zzz {
+  position: absolute;
+  top: 10px;
+  right: 22px;
+  display: none;
+  pointer-events: none;
+  font-family: "Segoe UI", system-ui, sans-serif;
+  font-weight: 700;
+  color: #5b6ee1;
+  text-shadow: 0 1px 2px rgba(255, 255, 255, 0.95);
+}
+
+.pet-stage[data-state="sleep"] .pet-zzz {
+  display: block;
+}
+
+.zzz-char {
+  position: absolute;
+  opacity: 0;
+  animation: zzz-float 2.6s ease-in-out infinite;
+}
+.zzz-char.z1 {
+  font-size: 11px;
+  right: 12px;
+  top: 14px;
+  animation-delay: 0s;
+}
+.zzz-char.z2 {
+  font-size: 14px;
+  right: 4px;
+  top: 6px;
+  animation-delay: 0.7s;
+}
+.zzz-char.z3 {
+  font-size: 17px;
+  right: -4px;
+  top: -2px;
+  animation-delay: 1.4s;
+}
+
+/* Partikel hati & bintang saat happy */
+.pet-effects {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: visible;
+}
+
+.pet-particle {
+  position: absolute;
+  font-size: 15px;
+  line-height: 1;
+  pointer-events: none;
+  filter: drop-shadow(0 1px 2px rgba(255, 255, 255, 0.85));
+  animation: particle-rise 0.95s ease-out forwards;
+}
+
+.pet-particle.heart {
+  color: #ff5c8a;
+}
+
+.pet-particle.star {
+  color: #ffbe3b;
+}
+
+@keyframes badge-pop {
+  0% {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes idle-breathe {
+  0%,
+  100% {
+    transform: translateY(0) scaleY(1);
+  }
+  50% {
+    transform: translateY(1.5px) scaleY(0.985);
+  }
+}
+
+@keyframes custom-idle {
+  0%,
+  100% {
+    transform: translateY(0) scale(1, 1);
+  }
+  50% {
+    transform: translateY(1px) scale(1.01, 0.98);
+  }
+}
+
+@keyframes sit-breathe {
+  0%,
+  100% {
+    transform: translateY(5px) scaleY(0.95);
+  }
+  50% {
+    transform: translateY(6.5px) scaleY(0.935);
+  }
+}
+
+@keyframes custom-sit {
+  0%,
+  100% {
+    transform: translateY(4px) scale(1.02, 0.94);
+  }
+  50% {
+    transform: translateY(5px) scale(1.03, 0.925);
+  }
+}
+
+@keyframes sleep-breathe {
+  0%,
+  100% {
+    transform: translateY(9px) scaleY(0.91);
+  }
+  50% {
+    transform: translateY(10.5px) scaleY(0.89);
+  }
+}
+
+@keyframes custom-sleep {
+  0%,
+  100% {
+    transform: translateY(6px) scale(1.04, 0.9);
+  }
+  50% {
+    transform: translateY(7.5px) scale(1.05, 0.88);
+  }
+}
+
+@keyframes walk-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-3.5px);
+  }
+}
+
+@keyframes custom-walk {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-3deg);
+  }
+  50% {
+    transform: translateY(-5px) rotate(3deg);
+  }
+}
+
+@keyframes leg-step-a {
+  0%,
+  100% {
+    transform: rotate(-14deg);
+  }
+  50% {
+    transform: rotate(14deg);
+  }
+}
+
+@keyframes leg-step-b {
+  0%,
+  100% {
+    transform: rotate(14deg);
+  }
+  50% {
+    transform: rotate(-14deg);
+  }
+}
+
+@keyframes tail-sway {
+  0%,
+  100% {
+    transform: rotate(-7deg);
+  }
+  50% {
+    transform: rotate(11deg);
+  }
+}
+
+@keyframes happy-bounce {
+  0%,
+  100% {
+    transform: translateY(0) scale(1, 1);
+  }
+  45% {
+    transform: translateY(-8px) scale(0.97, 1.04);
+  }
+  80% {
+    transform: translateY(1px) scale(1.03, 0.96);
+  }
+}
+
+@keyframes custom-happy {
+  0%,
+  100% {
+    transform: translateY(0) scale(1, 1);
+  }
+  45% {
+    transform: translateY(-9px) scale(0.97, 1.05);
+  }
+  80% {
+    transform: translateY(1px) scale(1.03, 0.96);
+  }
+}
+
+@keyframes dragged-dangle {
+  0% {
+    transform: rotate(-5deg) translateY(0);
+  }
+  100% {
+    transform: rotate(5deg) translateY(2px);
+  }
+}
+
+@keyframes custom-dragged {
+  0% {
+    transform: rotate(-6deg) translateY(-2px);
+  }
+  100% {
+    transform: rotate(6deg) translateY(2px);
+  }
+}
+
+@keyframes custom-talk {
+  0%,
+  100% {
+    transform: translateY(0) scale(1, 1);
+  }
+  50% {
+    transform: translateY(-3px) scale(1.02, 1.03);
+  }
+}
+
+@keyframes custom-think {
+  0%,
+  100% {
+    transform: rotate(-3deg) translateY(0);
+  }
+  50% {
+    transform: rotate(3deg) translateY(-2px);
+  }
+}
+
+@keyframes custom-surprised {
+  0% {
+    transform: translateY(0) scale(0.98, 1.02);
+  }
+  100% {
+    transform: translateY(-7px) scale(1.03, 1.05);
+  }
+}
+
+@keyframes custom-reminder {
+  0%,
+  100% {
+    transform: rotate(-5deg) translateY(0);
+  }
+  25% {
+    transform: rotate(5deg) translateY(-4px);
+  }
+  50% {
+    transform: rotate(-4deg) translateY(0);
+  }
+  75% {
+    transform: rotate(4deg) translateY(-4px);
+  }
+}
+
+@keyframes mini-hop {
+  0% {
+    transform: translateY(0);
+  }
+  45% {
+    transform: translateY(-18px);
+  }
+  100% {
+    transform: translateY(0);
+  }
+}
+
+@keyframes landing-squash {
+  0% {
+    transform: scale(1.09, 0.88) translateY(3px);
+  }
+  100% {
+    transform: scale(1, 1) translateY(0);
+  }
+}
+
+@keyframes zzz-float {
+  0% {
+    opacity: 0;
+    transform: translate(0, 6px) scale(0.75);
+  }
+  30% {
+    opacity: 0.95;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(8px, -16px) scale(1.1);
+  }
+}
+
+@keyframes particle-rise {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 0) scale(0.5);
+  }
+  25% {
+    opacity: 1;
+    transform: translate(-50%, -8px) scale(1.12);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -34px) scale(0.9);
+  }
+}
+
+/* === Slice 3: Mini Chat Bubble & Input Ringkas di Jendela Pet === */
+.pet-window-layout {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  background: transparent;
+}
+
+.pet-chat-dock {
+  width: 266px;
+  margin-bottom: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+}
+
+.pet-chat-dock[hidden],
+.pet-bubble[hidden],
+.pet-chat-form[hidden] {
+  display: none;
+}
+
+.pet-bubble {
+  position: relative;
+  background: rgba(255, 252, 247, 0.96);
+  border: 1.5px solid rgba(74, 50, 40, 0.22);
+  border-radius: 13px;
+  padding: 8px 26px 8px 11px;
+  box-shadow: 0 6px 18px rgba(32, 22, 16, 0.16);
+  color: #2c211b;
+  font-size: 12.5px;
+  line-height: 1.4;
+  word-break: break-word;
+  animation: badge-pop 0.18s ease-out;
+}
+
+.pet-bubble.is-error {
+  background: rgba(255, 242, 242, 0.97);
+  border-color: rgba(198, 61, 61, 0.35);
+  color: #9e2a2a;
+}
+
+.pet-bubble-tools {
+  margin-top: 4px;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: #b45b28;
+}
+
+.pet-bubble-close {
+  position: absolute;
+  top: 4px;
+  right: 6px;
+  width: 18px;
+  height: 18px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: #7d6d63;
+  font-size: 13px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.pet-bubble-close:hover {
+  background: rgba(74, 50, 40, 0.1);
+  color: #2c211b;
+}
+
+.pet-chat-form {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  background: rgba(255, 255, 255, 0.95);
+  border: 1.5px solid rgba(74, 50, 40, 0.22);
+  border-radius: 12px;
+  padding: 4px 6px;
+  box-shadow: 0 5px 14px rgba(32, 22, 16, 0.14);
+}
+
+.pet-chat-input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: #2c211b;
+  font-family: inherit;
+  font-size: 12.5px;
+  padding: 4px 4px;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.pet-chat-btn {
+  border: none;
+  border-radius: 8px;
+  background: #c85a28;
+  color: #ffffff;
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 5px 9px;
+  cursor: pointer;
+}
+
+.pet-chat-btn:hover:not(:disabled) {
+  background: #b14d20;
+}
+
+.pet-chat-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.pet-mic-btn {
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  border: 1px solid rgba(62, 42, 34, 0.16);
+  border-radius: 8px;
+  background: #f7f4ef;
+  color: #463730;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+}
+
+.pet-mic-btn:hover:not(:disabled) {
+  background: #efeae2;
+}
+
+.pet-mic-btn.is-recording {
+  background: #d63d3d;
+  border-color: #d63d3d;
+  color: #ffffff;
+  animation: mic-pulse 0.9s ease-in-out infinite;
+}
+
+.pet-mic-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+@keyframes mic-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(214, 61, 61, 0.45);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgba(214, 61, 61, 0);
+  }
+}
+
+.pet-chat-dismiss {
+  border: none;
+  border-radius: 8px;
+  background: #efeae2;
+  color: #5b4d45;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 5px 7px;
+  cursor: pointer;
+}
+
+/* === Slice 5: Tombol Snooze/Selesai & Indikator Visual Snapshot === */
+.pet-bubble-actions {
+  margin-top: 7px;
+  display: flex;
+  gap: 6px;
+}
+
+.pet-bubble-actions[hidden] {
+  display: none;
+}
+
+.pet-bubble-action-btn {
+  border: 1px solid rgba(74, 50, 40, 0.24);
+  background: #ffffff;
+  color: #3a2a22;
+  border-radius: 7px;
+  padding: 3px 8px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.pet-bubble-action-btn:hover {
+  background: #f8f2eb;
+}
+
+.pet-bubble-action-btn.primary {
+  background: #e07a3f;
+  border-color: #e07a3f;
+  color: #ffffff;
+}
+
+.pet-capture-indicator {
+  position: fixed;
+  bottom: 132px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 9;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(32, 26, 23, 0.84);
+  color: #fff6ec;
+  font-family: "Segoe UI", system-ui, sans-serif;
+  font-size: 10.5px;
+  font-weight: 700;
+  pointer-events: none;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.24);
+  animation: capture-pulse 0.8s ease-in-out infinite alternate;
+}
+
+.pet-capture-indicator[hidden] {
+  display: none;
+}
+
+@keyframes capture-pulse {
+  0% {
+    opacity: 0.72;
+  }
+  100% {
+    opacity: 1;
+  }
+}
